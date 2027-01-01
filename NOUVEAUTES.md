@@ -1,2 +1,5 @@
-- Poubelle sur chaque personnage : suppression définitive, avec ses conversations si vous voulez
-- Réglages, Sauvegarde : bouton pour vider la corbeille
+- Discussion en bulles, comme une messagerie
+- L'IA plante le décor et parle en premier dans une nouvelle conversation
+- Réponses plus variées : elle repère ses répétitions et les évite
+- Android : notification quand il a répondu, verrouillage par empreinte ou code
+- Une voix différente par personnage, et reprise directe de la dernière discussion

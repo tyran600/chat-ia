@@ -47,6 +47,12 @@ L'application marche ensuite sans le PC, avec Internet pour joindre le service d
 - **Univers** : une entrée est toujours rappelée, ou seulement quand un de ses mots-clés apparaît.
 - **Résumé** : un message ne quitte le contexte qu'une fois résumé.
 
+## Nouvelles conversations et style des réponses
+
+Par défaut, l'IA invente une situation et parle la première. Réglages, Écriture et mémoire permet de revenir à la première réplique de la fiche. À chaque réponse, l'application signale à l'IA ses débuts et ses tournures répétés pour qu'elle les évite.
+
+Sur Android : notification quand une réponse arrive en arrière-plan, et verrouillage par l'empreinte ou le code du téléphone (Réglages, Apparence).
+
 ## Fichiers
 
 | Emplacement | Contenu |

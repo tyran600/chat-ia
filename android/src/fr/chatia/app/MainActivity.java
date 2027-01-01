@@ -3,10 +3,14 @@ package fr.chatia.app;
 import android.Manifest;
 import android.app.Activity;
 import android.app.DownloadManager;
+import android.app.KeyguardManager;
+import android.app.Notification;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ContentUris;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -20,6 +24,8 @@ import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
 import android.util.Base64;
+import android.view.Gravity;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -29,6 +35,8 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -60,7 +68,8 @@ import java.util.concurrent.Executors;
  */
 public class MainActivity extends Activity {
     private static final String HOTE = "appassets.androidplatform.net"; // adresse réservée aux pages internes, jamais sur le réseau
-    private static final int CHOISIR = 1, MICRO = 3;
+    private static final int CHOISIR = 1, MICRO = 3, VERROU = 4, NOTIFICATIONS = 5;
+    private static final long DELAI_VERROU = 30000; // absence au-delà de laquelle l'appli se reverrouille
     private static final Uri TELECHARGEMENTS = Uri.parse("content://media/external/downloads"); // Android 10+
     private static final String DEPOTS = "Download/Chat IA/";
 
@@ -71,7 +80,12 @@ public class MainActivity extends Activity {
     private volatile boolean parolePrete;
     private SpeechRecognizer oreille;
     private ValueCallback<Uri[]> choixFichier;
-    private String lien = "";
+    private String lien = "", aOuvrir = "";
+    private SharedPreferences reglages;
+    private View rideau; // cache la page tant que l'appli est verrouillée
+    private boolean deverrouille, demandeEnCours, visible;
+    private long depart;
+    private volatile boolean occupe; // une réponse est en cours
     private final ExecutorService depots = Executors.newSingleThreadExecutor(); // écritures dans l'ordre
     private final ExecutorService reseau = Executors.newCachedThreadPool();
     private final Map<String, HttpURLConnection> requetes = new ConcurrentHashMap<String, HttpURLConnection>();
@@ -81,6 +95,8 @@ public class MainActivity extends Activity {
         super.onCreate(etat);
         ouverte = this;
         try { racine = getFilesDir().getCanonicalFile(); } catch (IOException e) { racine = getFilesDir(); }
+        reglages = getSharedPreferences("appli", MODE_PRIVATE);
+        Veille.creerCanaux(this);
         lireLien(getIntent());
         web = new WebView(this);
         web.setBackgroundColor(0xff24121c);
@@ -93,7 +109,19 @@ public class MainActivity extends Activity {
         web.addJavascriptInterface(new Pont(), "Pont");
         web.setWebViewClient(new Pages());
         web.setWebChromeClient(new Fenetres());
-        setContentView(web);
+        FrameLayout cadre = new FrameLayout(this);
+        cadre.addView(web);
+        FrameLayout r = new FrameLayout(this);
+        r.setBackgroundColor(0xff24121c);
+        r.setClickable(true);
+        Button b = new Button(this);
+        b.setText("Déverrouiller");
+        b.setOnClickListener(new View.OnClickListener() { @Override public void onClick(View v) { demanderCode(); } });
+        r.addView(b, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
+        cadre.addView(r);
+        rideau = r;
+        setContentView(cadre);
+        montrerVerrou();
         parole = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
             @Override public void onInit(int statut) {
                 parolePrete = statut == TextToSpeech.SUCCESS;
@@ -114,6 +142,7 @@ public class MainActivity extends Activity {
     private void lireLien(Intent i) {
         Uri u = i == null ? null : i.getData();
         if (u != null && "chatia".equals(u.getScheme())) lien = u.toString();
+        if (i != null && i.hasExtra("chat")) aOuvrir = i.getStringExtra("chat");
     }
 
     @Override
@@ -121,18 +150,70 @@ public class MainActivity extends Activity {
         super.onNewIntent(i);
         lireLien(i);
         signaler("lien", "", "");
+        signaler("ouvrir", "", "");
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        visible = true;
+        Veille.arreter();
+        getSystemService(NotificationManager.class).cancel(2);
+        if (verrouille() && depart > 0 && System.currentTimeMillis() - depart > DELAI_VERROU) deverrouille = false;
+        depart = 0;
+        montrerVerrou();
+        if (verrouille() && !deverrouille && !demandeEnCours) demanderCode();
         signaler("retour", "", "");
     }
 
     @Override
     protected void onPause() {
         signaler("pause", "", ""); // dernière chance de copier ce qui attendait
+        if (occupe) Veille.commencer(this); // la réponse finira même écran éteint
         super.onPause();
+    }
+
+    @Override
+    protected void onStop() {
+        visible = false;
+        if (!demandeEnCours) depart = System.currentTimeMillis();
+        super.onStop();
+    }
+
+    /* ---------- Verrouillage : l'empreinte ou le code du téléphone ---------- */
+
+    private boolean verrouille() { return reglages.getBoolean("verrou", false); }
+
+    private void montrerVerrou() {
+        boolean cache = verrouille() && !deverrouille;
+        rideau.setVisibility(cache ? View.VISIBLE : View.GONE);
+        web.setVisibility(cache ? View.INVISIBLE : View.VISIBLE);
+        // Cache aussi l'aperçu dans la liste des applis récentes.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!verrouille());
+        else if (verrouille()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
+    @SuppressWarnings("deprecation")
+    private void demanderCode() {
+        Intent i = getSystemService(KeyguardManager.class).createConfirmDeviceCredentialIntent("Chat IA", "Déverrouillez pour ouvrir vos conversations");
+        if (i == null) { // le téléphone n'a plus de code : rien à vérifier
+            deverrouille = true;
+            montrerVerrou();
+            return;
+        }
+        demandeEnCours = true;
+        startActivityForResult(i, VERROU);
+    }
+
+    private void notifier(String titre, String texte, String chat) {
+        if (visible || (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)) return;
+        Intent i = new Intent(this, MainActivity.class).putExtra("chat", chat);
+        PendingIntent ouvrir = PendingIntent.getActivity(this, 2, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        String t = verrouille() ? "Nouvelle réponse" : texte; // verrouillée : rien de la conversation n'apparaît
+        getSystemService(NotificationManager.class).notify(2, new Notification.Builder(this, Veille.REPONSES)
+            .setSmallIcon(android.R.drawable.stat_notify_chat).setContentTitle(verrouille() ? "Chat IA" : titre).setContentText(t)
+            .setStyle(new Notification.BigTextStyle().bigText(t)).setAutoCancel(true).setContentIntent(ouvrir).build());
     }
 
     /** Fichier déjà déposé sous ce nom par cette installation, ou null. */
@@ -200,7 +281,7 @@ public class MainActivity extends Activity {
             }
         }
 
-        // Remplace bien la méthode d'Android 7+ ; le SDK 23 de compilation ne la connaît pas.
+        @Override
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
             Uri u = r.getUrl();
             if (HOTE.equals(u.getHost())) return false;
@@ -238,6 +319,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int demande, int resultat, Intent i) {
         super.onActivityResult(demande, resultat, i);
+        if (demande == VERROU) { // appelé juste avant onResume
+            deverrouille = resultat == RESULT_OK;
+            montrerVerrou();
+            web.post(new Runnable() { @Override public void run() { demandeEnCours = false; } });
+            return;
+        }
         Uri u = resultat == RESULT_OK && i != null ? i.getData() : null;
         if (demande == CHOISIR && choixFichier != null) {
             choixFichier.onReceiveValue(u == null ? null : new Uri[]{u});
@@ -446,7 +533,8 @@ public class MainActivity extends Activity {
             depots.execute(new Runnable() {
                 @Override public void run() {
                     try {
-                        byte[] b = contenu.getBytes("UTF-8");
+                        // Une image est désignée par son nom : elle est copiée depuis le dossier de l'appli.
+                        byte[] b = type.startsWith("image/") ? octets(f("/data/images/" + contenu)) : contenu.getBytes("UTF-8");
                         OutputStream o;
                         if (Build.VERSION.SDK_INT >= 29) {
                             Uri u = trouverDepot(nom);
@@ -534,6 +622,43 @@ public class MainActivity extends Activity {
                     }
                 }
             });
+        }
+
+        /** Une réponse commence. La première fois, demande le droit d'afficher des notifications. */
+        @JavascriptInterface public void occuper(final boolean notifier) {
+            occupe = true;
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (Build.VERSION.SDK_INT < 33 || !notifier || reglages.getBoolean("demande", false)) return;
+                    reglages.edit().putBoolean("demande", true).apply();
+                    if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, NOTIFICATIONS);
+                }
+            });
+        }
+
+        /** La réponse est finie. Prévient seulement si l'appli n'est pas à l'écran ; texte vide : ne prévient pas. */
+        @JavascriptInterface public void finir(final String titre, final String texte, final String chat) {
+            occupe = false;
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    if (texte.length() > 0) notifier(titre, texte, chat);
+                    Veille.arreter();
+                }
+            });
+        }
+
+        /** Conversation demandée en touchant une notification ; rendue une seule fois. */
+        @JavascriptInterface public String aOuvrir() { String l = aOuvrir; aOuvrir = ""; return l == null ? "" : l; }
+
+        @JavascriptInterface public boolean verrou() { return verrouille(); }
+
+        /** Renvoie faux si le téléphone n'a ni code ni empreinte. */
+        @JavascriptInterface public boolean verrouiller(final boolean oui) {
+            if (oui && !getSystemService(KeyguardManager.class).isDeviceSecure()) return false;
+            reglages.edit().putBoolean("verrou", oui).commit();
+            deverrouille = true; // il vient d'activer l'option : on ne l'enferme pas dehors tout de suite
+            runOnUiThread(new Runnable() { @Override public void run() { montrerVerrou(); } });
+            return true;
         }
 
         /** Lien chatia:// qui a ouvert l'appli ; rendu une seule fois. */

@@ -20,7 +20,11 @@ const Voix = (() => {
 
   // Voix françaises d'abord ; les voix « Natural » d'Edge en tête.
   function liste() {
-    if (natif) return JSON.parse(natif.voix()).map((name) => ({ name }));
+    if (natif) { // voix de France d'abord ; une voix « réseau » est retirée si sa version locale existe
+      const noms = JSON.parse(natif.voix());
+      return noms.filter((n) => !n.endsWith('-network') || !noms.includes(n.replace(/-network$/, '-local')))
+        .sort((a, b) => /^fr-fr/i.test(b) - /^fr-fr/i.test(a) || a.localeCompare(b)).map((name) => ({ name }));
+    }
     if (!synthese) return [];
     return synthese.getVoices().filter((v) => /^fr/i.test(v.lang))
       .sort((a, b) => /natural/i.test(b.name) - /natural/i.test(a.name) || a.name.localeCompare(b.name));

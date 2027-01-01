@@ -223,3 +223,23 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--outi
 .cadre .affiche { width: 100%; }
 .btn.jeter { position: absolute; top: 6px; right: 6px; background: rgb(20 10 16 / .72); border-color: transparent; color: #fff; }
 .btn.jeter:hover { background: #a8241a; }
+
+/* Image agrandie */
+.agrandir { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; }
+.grande { display: block; max-width: 100%; max-height: 65dvh; margin: 0 auto; }
+
+/* Présentation en bulles */
+[data-presentation="bulles"] .replique { grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; margin-bottom: 6px; }
+[data-presentation="bulles"] .replique > .portrait { width: 40px; height: 40px; border-radius: 50%; font-size: 21px; grid-row: auto; margin-top: 22px; }
+[data-presentation="bulles"] .replique .nom { position: static; font: 600 13px/1.4 var(--outil); padding: 0 0 3px 14px; }
+[data-presentation="bulles"] .humeur { font: 400 13px/1 var(--outil); margin-left: 8px; }
+[data-presentation="bulles"] .replique .corps { width: fit-content; max-width: 100%; padding: 9px 14px; border: 0; border-radius: 4px 18px 18px 18px; background: var(--relief); font: calc(var(--taille) - 1px)/1.5 var(--outil); }
+[data-presentation="bulles"] .replique .corps p { margin: 0 0 8px; }
+[data-presentation="bulles"] .replique .corps p:last-child { margin-bottom: 0; }
+[data-presentation="bulles"] .replique.moi { grid-template-columns: minmax(0, 1fr); padding-left: 15%; }
+[data-presentation="bulles"] .replique.moi .nom { display: none; }
+[data-presentation="bulles"] .replique.moi .corps { margin-left: auto; border-radius: 18px 18px 4px 18px; background: var(--accent); color: var(--sur-accent); }
+[data-presentation="bulles"] .replique.moi .corps em { color: inherit; opacity: .8; }
+[data-presentation="bulles"] .replique.moi .outils { justify-content: flex-end; margin: 0 -8px 0 0; }
+[data-presentation="bulles"] .replique .outils { margin-left: 4px; }
+@media (max-width: 560px) { .barre { gap: 2px; padding: 8px 6px; } .barre .grand { display: none; } } /* sur téléphone, « Nouvelle conversation » est dans Coulisses */

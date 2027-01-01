@@ -1,10 +1,12 @@
 #!/bin/sh
 # Construit ../ChatIA.apk. Outils (Ubuntu) : openjdk-21, aapt, dalvik-exchange, zipalign, apksigner,
-# android-sdk-platform-23. Gardez chatia.keystore et son mot de passe : sans eux, Android refuse
+# curl. Gardez chatia.keystore et son mot de passe : sans eux, Android refuse
 # les mises à jour. Le mot de passe vient de CHATIA_MOTDEPASSE ou de chatia.motdepasse.
 set -e
 cd "$(dirname "$0")"
-JAR=${JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
+# SDK Android 14, téléchargé la première fois.
+JAR=${JAR:-$HOME/.cache/chatia-android-34.jar}
+[ -f "$JAR" ] || { mkdir -p "$(dirname "$JAR")"; curl -fsSL -o "$JAR" https://raw.githubusercontent.com/Sable/android-platforms/master/android-34/android.jar; }
 export CHATIA_MOTDEPASSE="${CHATIA_MOTDEPASSE:-$(cat chatia.motdepasse)}"
 VERSION=$(node -p "require('../lib/version').VERSION")
 CODE=$(node -p "require('../lib/version').CODE")

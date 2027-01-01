@@ -210,10 +210,28 @@ const afficher = (...contenu) => document.getElementById('app').replaceChildren(
 /* ---------- Page : personnages ---------- */
 
 const nouveauChat = essayer(async (persos) => {
-  const c = await api('POST', '/chats', { persos });
+  const ia = E.config.ouverture === 'ia';
+  const c = await api('POST', '/chats', { persos, ia });
+  if (ia) return ouvrirEtLancer(c.id);
   await rafraichir();
   location.hash = `#/chat/${c.id}`;
+  return undefined;
 });
+// Affiche une conversation vide et laisse le personnage planter le décor.
+async function ouvrirEtLancer(id) {
+  location.hash = `#/chat/${id}`;
+  for (let i = 0; i < 50 && V?.chat.id !== id; i++) await new Promise((r) => setTimeout(r, 100));
+  if (V?.chat.id === id) generer({});
+}
+// Voix choisie dans la fiche ; sinon une voix différente pour chaque personnage.
+function voixDe(p) {
+  if (!p) return undefined;
+  if (p.voix.nom) return p.voix;
+  const l = Voix.liste();
+  const rang = Math.max(0, E.persos.findIndex((x) => x.id === p.id));
+  const tour = l.length ? Math.floor(rang / l.length) : rang; // plus de personnages que de voix : la hauteur les distingue
+  return { ...p.voix, nom: l[rang % l.length]?.name || '', ton: p.voix.ton === 1 ? [1, 0.85, 1.15, 0.75, 1.3][tour % 5] : p.voix.ton };
+}
 const nouveauPerso = essayer(async () => {
   const p = remplacerPerso(await api('POST', '/persos', { name: 'Nouveau personnage' }));
   location.hash = `#/perso/${p.id}`;
@@ -333,9 +351,7 @@ function nouvelleAventure() {
       }));
       const c = await api('POST', '/chats', { persos: [narrateur.id], scene: t.value.trim(), choix: true });
       d.close();
-      location.hash = `#/chat/${c.id}`;
-      for (let i = 0; i < 50 && V?.chat.id !== c.id; i++) await new Promise((r) => setTimeout(r, 100));
-      if (V?.chat.id === c.id) generer({});
+      ouvrirEtLancer(c.id);
     })();
     go.disabled = false;
   }, 'fort');
@@ -405,12 +421,19 @@ function formater(texte) {
   })));
 }
 
+function voirImage(m) {
+  const src = `/images/${m.image}`;
+  const d = fenetre('Image', h('img', { src, alt: m.content, class: 'grande' }), [btn('Fermer', () => d.close()),
+    LOCAL ? btn('Enregistrer dans le téléphone', essayer(async () => { await LOCAL.enregistrerImage(m.image); d.close(); avis('Image enregistrée dans Téléchargements, dossier Chat IA.'); }), 'fort')
+      : h('a', { class: 'btn fort', href: src, download: `image-${m.image}` }, 'Enregistrer')]);
+}
+
 function bulle(m) {
   const outil = (nom, titre, f) => h('button', { type: 'button', title: titre, 'aria-label': titre, onclick: (e) => { e.stopPropagation(); f(); } }, ic(nom));
   const supprimer = outil('poubelle', 'Supprimer', () => supprimerMessage(m));
   if (m.role === 'image') {
     return h('figure', { class: 'illustration', 'data-id': m.id, style: 'margin-left:auto;margin-right:auto' },
-      h('a', { href: `/images/${m.image}`, target: '_blank', rel: 'noopener' }, h('img', { src: `/images/${m.image}`, alt: m.content, onload: () => suivreBas() })),
+      h('button', { type: 'button', class: 'agrandir', title: 'Agrandir', onclick: () => voirImage(m) }, h('img', { src: `/images/${m.image}`, alt: m.content, onload: () => suivreBas() })),
       h('div', { class: 'outils', style: 'margin-left:0' }, supprimer, h('figcaption', { class: 'sep' }, m.content)));
   }
   const p = m.role === 'assistant' ? persoDe(m.perso) : null;
@@ -426,7 +449,7 @@ function bulle(m) {
       h('div', { class: 'outils' },
         n > 1 && [outil('avant', 'Variante précédente', () => choisirVariante(m, m.choix - 1)), h('span', { class: 'sep' }, `${m.choix + 1}/${n}`), outil('apres', 'Variante suivante', () => choisirVariante(m, m.choix + 1))],
         derniere && [outil('refaire', 'Autre réponse', () => generer({ mode: 'regenerer', msg: m.id })), outil('suite', 'Continuer cette réplique', () => generer({ mode: 'continuer', msg: m.id }))],
-        Voix.lecture && m.role === 'assistant' && outil('son', 'Lire à voix haute', () => Voix.lire(m.content, p?.voix)),
+        Voix.lecture && m.role === 'assistant' && outil('son', 'Lire à voix haute', () => Voix.lire(m.content, voixDe(p))),
         outil('copier', 'Copier', async () => { avis(await copier(m.content) ? 'Copié.' : 'Copie impossible depuis cet appareil.'); }),
         outil('crayon', 'Modifier', () => editer(m, corps)),
         outil('branche', 'Autre suite à partir d’ici', brancher(m)),
@@ -555,7 +578,7 @@ const vueChat = async (id, cible) => {
         h('div', { class: 'txt' }, h('h3', {}, info?.titre || 'Conversation'), h('span', { class: 'doux petit' }, sousTitre())),
         Voix.dictee && Voix.lecture && btnIcone('casque', 'Conversation mains libres', mainsLibres),
         Voix.lecture && autoLecture,
-        btnIcone('plus', 'Nouvelle conversation avec les mêmes personnages', () => nouveauChat(chat.persos)),
+        btnIcone('plus', 'Nouvelle conversation avec les mêmes personnages', () => nouveauChat(chat.persos), 'nu grand'),
         btnIcone('coulisses', 'Coulisses : mémoire et scène', () => { V.coulisses = !V.coulisses; prefs.ecrire('coulisses', V.coulisses); dessinerCoulisses(); })),
       f,
       h('footer', { class: 'pied' })));
@@ -661,7 +684,7 @@ function dessinerPied() {
   const { chat } = V;
   const presents = chat.persos.map(persoDe).filter(Boolean);
   const cle = `brouillon.${chat.id}`;
-  const saisie = h('textarea', { rows: 1, placeholder: presents.length === 1 ? `Répondre à ${presents[0].name}` : 'Votre réplique', 'aria-label': 'Votre message', value: prefs.lire(cle, '') });
+  const saisie = h('textarea', { rows: 1, placeholder: 'Votre message', 'aria-label': 'Votre message', value: prefs.lire(cle, '') });
   const ajuster = () => { saisie.style.height = 'auto'; saisie.style.height = `${saisie.scrollHeight + 2}px`; };
   saisie.oninput = () => { ajuster(); prefs.ecrire(cle, saisie.value); };
   saisie.onkeydown = (e) => { // clavier : Entrée envoie. Au doigt : Entrée va à la ligne.
@@ -771,7 +794,7 @@ async function generer(options) {
         } else if (e.mode === 'continuer') recu = `${moi.chat.msgs.find((m) => m.id === e.id)?.content || ''} `;
         corps = elementDe(e.id)?.querySelector('.corps');
         peindre();
-        if (voix) Voix.commencer(persoDe(e.perso)?.voix);
+        if (voix) Voix.commencer(voixDe(persoDe(e.perso)));
       } else if (e.type === 'token') {
         recu += e.t;
         if (voix && moi === V) Voix.ajouter(e.t);
@@ -907,6 +930,7 @@ function dessinerCoulisses() {
     presents.map((p) => h('section', {}, h('div', { class: 'rang' }, h('h3', { class: 'pousse' }, `Souvenirs de ${p.name}`), h('a', { class: 'petit', href: `#/perso/${p.id}` }, 'Fiche')), listeFaits(p))),
     h('section', { class: 'rang' },
       btn('Ce que l’IA reçoit', () => voirContexte(chat, presents)),
+      btn('Nouvelle conversation', () => nouveauChat(chat.persos)),
       boutonFichier('Exporter', `/chats/${id}/markdown`),
       btn('Supprimer', async () => {
         if (!(await confirmer('Supprimer cette conversation ?', 'Elle sera déplacée dans data/corbeille. Les personnages et leurs souvenirs restent.', 'Supprimer'))) return;
@@ -986,7 +1010,7 @@ function vueFiche(id) {
   const voix = { ...p.voix };
   const majVoix = (k, v) => { voix[k] = v; return enregistrer({ voix }); };
   const choixVoix = h('select', { onchange: essayer((e) => majVoix('nom', e.target.value)) });
-  const remplirVoix = () => choixVoix.replaceChildren(h('option', { value: '' }, 'Automatique'), ...Voix.liste().map((v) => h('option', { value: v.name, selected: v.name === voix.nom }, v.name)));
+  const remplirVoix = () => choixVoix.replaceChildren(h('option', { value: '' }, 'Automatique, différente pour chacun'), ...Voix.liste().map((v) => h('option', { value: v.name, selected: v.name === voix.nom }, v.name)));
   remplirVoix();
   Voix.surVoix(remplirVoix);
   const curseur = (k, min, max) => lier(h('input', { type: 'range', min, max, step: 0.05, value: voix[k] }), (v) => majVoix(k, Number(v)));
@@ -1000,12 +1024,12 @@ function vueFiche(id) {
           champ('Nom', lier(h('input', { value: p.name }), async (name) => { await enregistrer({ name }); montrerAffiche(); })),
           champ('Description', lier(h('textarea', { rows: 6, value: p.desc, placeholder: 'Âge, caractère, façon de parler, ce qu’il veut, ce qu’il cache' }), async (desc) => { await enregistrer({ desc }); montrerAffiche(); }), 'Toujours présente à l’esprit du personnage. Commencez par l’essentiel de son caractère : les premières lignes lui sont répétées à chaque réplique.'),
           champ('Apparence', lier(h('textarea', { rows: 2, value: p.apparence, placeholder: 'Femme de 58 ans, cheveux gris courts, ciré jaune' }), (apparence) => enregistrer({ apparence })), 'Reprise dans chaque image, pour qu’il reste reconnaissable.'),
-          champ('Première réplique', lier(h('textarea', { rows: 3, value: p.accueil, placeholder: '*Il ouvre la porte.* Vous voilà enfin.' }), (accueil) => enregistrer({ accueil })), 'Ouvre chaque nouvelle conversation. {{user}} est remplacé par votre nom. Les actions entre *astérisques* s’affichent en italique.')),
+          champ('Première réplique', lier(h('textarea', { rows: 3, value: p.accueil, placeholder: '*Il ouvre la porte.* Vous voilà enfin.' }), (accueil) => enregistrer({ accueil })), 'Sert si vous choisissez « Première réplique de la fiche » dans Réglages. {{user}} est remplacé par votre nom. Les actions entre *astérisques* s’affichent en italique.')),
         h('section', { class: 'bloc' }, h('h2', {}, 'Univers'), h('p', { class: 'doux' }, 'Lieux, objets, secrets. Chaque entrée est rappelée tout le temps, ou seulement quand la conversation en parle.'), listeUnivers(id)),
         h('section', { class: 'bloc' }, h('h2', {}, 'Souvenirs'), h('p', { class: 'doux' }, 'Ce que le personnage retient d’une conversation à l’autre.'), listeFaits(p)),
         Voix.lecture && h('section', { class: 'bloc' }, h('h2', {}, 'Voix'), h('p', { class: 'doux' }, 'Les voix proposées dépendent de l’appareil.'),
           champ('Voix', choixVoix), h('div', { class: 'grille' }, champ('Hauteur', curseur('ton', 0.5, 1.8)), champ('Vitesse', curseur('vitesse', 0.5, 2))),
-          btn('Écouter un extrait', () => Voix.lire(persoDe(id).accueil || `Bonjour, je suis ${persoDe(id).name}.`, voix), '', 'son')),
+          btn('Écouter un extrait', () => Voix.lire(persoDe(id).accueil || `Bonjour, je suis ${persoDe(id).name}.`, voixDe({ ...persoDe(id), voix })), '', 'son')),
         h('section', {}, btn('Supprimer ce personnage', () => { toutEnregistrer(); effacerPerso(persoDe(id), () => { location.hash = '#/'; }); }, 'danger', 'poubelle'))))));
 }
 
@@ -1081,6 +1105,7 @@ const THEMES = { velours: 'Velours', nuit: 'Nuit noire', foret: 'Forêt', jour: 
 const TAILLES = { 16: 'Petite', 18: 'Normale', 21: 'Grande', 25: 'Très grande' };
 function appliquerApparence() {
   document.documentElement.dataset.theme = prefs.lire('theme', 'velours');
+  document.documentElement.dataset.presentation = prefs.lire('presentation', 'bulles');
   document.documentElement.style.setProperty('--taille', `${prefs.lire('taille', 18)}px`);
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim();
 }
@@ -1157,10 +1182,18 @@ function vueReglages() {
     h('section', { class: 'bloc' }, h('h2', {}, 'Apparence'), h('p', { class: 'doux' }, 'Propre à cet appareil.'),
       h('div', { class: 'grille' },
         champ('Thème', h('select', { onchange: (e) => { prefs.ecrire('theme', e.target.value); appliquerApparence(); } }, Object.entries(THEMES).map(([k, n]) => h('option', { value: k, selected: k === prefs.lire('theme', 'velours') }, n)))),
-        champ('Taille du texte', h('select', { onchange: (e) => { prefs.ecrire('taille', Number(e.target.value)); appliquerApparence(); } }, Object.entries(TAILLES).map(([k, n]) => h('option', { value: k, selected: Number(k) === prefs.lire('taille', 18) }, n)))))),
+        champ('Discussion', h('select', { onchange: (e) => { prefs.ecrire('presentation', e.target.value); appliquerApparence(); } }, [['bulles', 'Bulles'], ['theatre', 'Pièce de théâtre']].map(([k, n]) => h('option', { value: k, selected: k === prefs.lire('presentation', 'bulles') }, n)))),
+        champ('Taille du texte', h('select', { onchange: (e) => { prefs.ecrire('taille', Number(e.target.value)); appliquerApparence(); } }, Object.entries(TAILLES).map(([k, n]) => h('option', { value: k, selected: Number(k) === prefs.lire('taille', 18) }, n))))),
+      h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('reprise', !!LOCAL), onchange: (e) => prefs.ecrire('reprise', e.target.checked) }), 'Ouvrir directement la dernière discussion'),
+      LOCAL && h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('notif', true), onchange: (e) => prefs.ecrire('notif', e.target.checked) }), 'Me prévenir quand une réponse arrive'),
+      LOCAL && h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: LOCAL.verrou(), onchange: (e) => {
+        if (LOCAL.verrouiller(e.target.checked)) avis(e.target.checked ? 'Chat IA demandera l’empreinte ou le code du téléphone.' : 'Verrouillage retiré.');
+        else { e.target.checked = false; avis('Ajoutez d’abord un code ou une empreinte dans les réglages Android.'); }
+      } }), 'Verrouiller avec l’empreinte ou le code du téléphone')),
 
     h('section', { class: 'bloc' }, h('h2', {}, 'Écriture et mémoire'), h('p', { class: 'doux' }, 'Les valeurs de départ conviennent dans la plupart des cas.'),
       champ('Consigne générale', lier(h('textarea', { rows: 4, value: c.sys }), (sys) => maj({ sys })), 'Donnée à tous les personnages.'),
+      champ('Nouvelle conversation', h('select', { onchange: essayer((e) => maj({ ouverture: e.target.value })) }, [['ia', 'L’IA plante le décor et parle en premier'], ['fiche', 'Première réplique de la fiche']].map(([k, n]) => h('option', { value: k, selected: k === c.ouverture }, n)))),
       champ('Longueur des réponses', h('select', { onchange: essayer((e) => maj({ longueur: e.target.value })) }, [['courte', 'Courte'], ['moyenne', 'Moyenne'], ['longue', 'Longue']].map(([k, n]) => h('option', { value: k, selected: k === c.longueur }, n)))),
       h('div', { class: 'grille' },
         nombre('temp', 'Fantaisie (0 à 2)', 0, 2, 0.1), nombre('max_tokens', 'Longueur maximale (tokens)', 16, 200000),
@@ -1349,13 +1382,27 @@ async function mettreAJour() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && E) mettreAJour(); });
 
 appliquerApparence();
-naviguer().then(() => { if (E?.avis && !prefs.lire('avisVu')) { prefs.ecrire('avisVu', true); avis(E.avis); } suivreChangements();
+// Ouverture : conversation de la notification touchée, sinon la dernière discussion. Retour ramène à l'accueil.
+async function demarrer() {
+  if (/^(#\/)?$/.test(location.hash)) {
+    const demandee = LOCAL?.aOuvrir();
+    let id = demandee;
+    if (!id && prefs.lire('reprise', !!LOCAL)) {
+      await rafraichir().catch(() => {});
+      id = E?.chats.find((c) => c.persos.some(persoDe))?.id;
+    }
+    if (id) history.pushState(null, '', `#/chat/${id}`);
+  }
+  await naviguer();
+}
+demarrer().then(() => { if (E?.avis && !prefs.lire('avisVu')) { prefs.ecrire('avisVu', true); avis(E.avis); } suivreChangements();
   chercherMaj().then(() => { if (MAJ.disponible && /^(#\/)?$/.test(location.hash) && !document.querySelector('dialog')) vueAccueil(); })
     .catch(() => {}); // sans Internet : on réessaiera à la prochaine ouverture
   if (!LOCAL) return;
   suivreLien();
   synchroniser();
   LOCAL.quand('lien', suivreLien);
+  LOCAL.quand('ouvrir', () => { const id = LOCAL.aOuvrir(); if (id) location.hash = `#/chat/${id}`; });
   LOCAL.quand('retour', () => synchroniser());
   setInterval(() => { if (!document.hidden && !V?.occupe) synchroniser(); }, 60000);
 });

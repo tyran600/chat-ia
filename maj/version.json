@@ -1,16 +1,19 @@
 {
-  "version": "4.4",
-  "code": 8,
+  "version": "5.0",
+  "code": 9,
   "notes": [
-    "Poubelle sur chaque personnage : suppression définitive, avec ses conversations si vous voulez",
-    "Réglages, Sauvegarde : bouton pour vider la corbeille"
+    "Discussion en bulles, comme une messagerie",
+    "L'IA plante le décor et parle en premier dans une nouvelle conversation",
+    "Réponses plus variées : elle repère ses répétitions et les évite",
+    "Android : notification quand il a répondu, verrouillage par empreinte ou code",
+    "Une voix différente par personnage, et reprise directe de la dernière discussion"
   ],
   "programme": {
-    "fichier": "programme-4.4.json",
-    "sha256": "68b056db50bb587953e6fdac0afe399d87a180176b58bc99b9c390f220f72f71"
+    "fichier": "programme-5.0.json",
+    "sha256": "df3bbc7fc4ded0ee148b677364e62d4263ffe5227d261b26b5d004f36f92e158"
   },
   "apk": {
-    "fichier": "ChatIA-4.4.apk",
-    "sha256": "ce3c19660790b54b8dfb33874174e4848ccf8e27af5ba8799642607292453fa8"
+    "fichier": "ChatIA-5.0.apk",
+    "sha256": "059c586c44435269adf5304ae52f82a07cf2a9bf77227d35c307ac7c590fa822"
   }
 }

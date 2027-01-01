@@ -210,9 +210,28 @@
     },
     async flux(chemin, corps, recevoir) {
       const { route, ctx } = await preparer('POST', chemin, corps);
-      await api.reserver(route)(ctx, (type, d = {}) => recevoir({ type, ...structuredClone(d) }));
+      const reponse = /^\/chats\/([a-f0-9]{12})\/generer$/.exec(chemin);
+      const executer = api.reserver(route);
+      if (!reponse) return executer(ctx, (type, d = {}) => recevoir({ type, ...structuredClone(d) }));
+      // Une réplique : l'appli reste éveillée en arrière-plan et prévient à la fin.
+      const prevenir = localStorage.getItem('chat-ia2.notif') !== 'false';
+      let titre = 'Chat IA';
+      let texte = '';
+      P.occuper(prevenir);
+      try {
+        await executer(ctx, (type, d = {}) => {
+          if (type === 'fin' && !d.annule) { titre = store.lire('persos', d.message.perso)?.name || titre; texte = d.message.content.replace(/[*_]/g, '').slice(0, 300); }
+          if (type === 'erreur' && !d.annule) texte = `La réponse n’est pas arrivée. ${d.message}`.slice(0, 300);
+          recevoir({ type, ...structuredClone(d) });
+        });
+      } finally { P.finir(titre, prevenir ? texte : '', reponse[1]); }
+      return undefined;
     },
     lien: () => P.lien(),
+    aOuvrir: () => P.aOuvrir(),
+    verrou: () => P.verrou(),
+    verrouiller: (oui) => P.verrouiller(oui),
+    enregistrerImage: (nom) => deposer(`image-${nom}`, { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }[nom.split('.')[1]], nom),
     enregistrer: (f) => deposer(f.fichier, f.type, f.contenu),
     ouvrirDossier: () => P.ouvrirDepots(),
     veiller: (oui) => P.veiller(oui),
