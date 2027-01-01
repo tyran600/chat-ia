@@ -1,0 +1,1 @@
+- Bouton « Mettre à jour » sur le PC et dans l'application Android

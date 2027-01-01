@@ -1,0 +1,33 @@
+# Publie une version quand lib/version.js change sur main.
+# Secrets nécessaires : CHATIA_KEYSTORE (clé de signature en base64) et CHATIA_MOTDEPASSE.
+name: Publier
+on:
+  push:
+    branches: [main]
+    paths: [lib/version.js]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publier:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Outils Android
+        run: sudo apt-get update -q && sudo apt-get install -y -q aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 libandroid-23-java openjdk-21-jdk-headless
+      - name: Application Android
+        env:
+          CHATIA_KEYSTORE: ${{ secrets.CHATIA_KEYSTORE }}
+          CHATIA_MOTDEPASSE: ${{ secrets.CHATIA_MOTDEPASSE }}
+        run: |
+          test -n "$CHATIA_KEYSTORE" || { echo "::error::Le secret CHATIA_KEYSTORE manque."; exit 1; }
+          echo "$CHATIA_KEYSTORE" | base64 -d > android/chatia.keystore
+          export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 PATH=/usr/lib/jvm/java-21-openjdk-amd64/bin:$PATH
+          sh android/construire.sh
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node outils/publier.js
+          V=v$(node -p "require('./lib/version').VERSION")
+          gh release create "$V" dist/* --title "Chat IA $V" --notes-file NOUVEAUTES.md --latest

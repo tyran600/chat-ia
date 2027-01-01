@@ -1,0 +1,11 @@
+# Données personnelles et secrets : ne jamais les publier
+config.json
+data/
+exports/
+*.keystore
+*.motdepasse
+*.exe
+# Fichiers produits
+ChatIA.apk
+dist/
+android/bati/
