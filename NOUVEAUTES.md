@@ -1,5 +1,4 @@
-- Discussion en bulles, comme une messagerie
-- L'IA plante le décor et parle en premier dans une nouvelle conversation
-- Réponses plus variées : elle repère ses répétitions et les évite
-- Android : notification quand il a répondu, verrouillage par empreinte ou code
-- Une voix différente par personnage, et reprise directe de la dernière discussion
+- Personnages plus expressifs, avec un réglage d'émotion
+- Étoile sur chaque personnage : les favoris passent en haut
+- La discussion prend la couleur du personnage
+- Il connaît l'heure et a vécu sa journée depuis votre dernier échange

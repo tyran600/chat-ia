@@ -29,7 +29,7 @@ const ICONES = {
   crayon: 'M5 19l1-4L16 5l3 3L9 18z', refaire: 'M19 12a7 7 0 11-2-5M19 4v4h-4', suite: 'M5 6l7 6-7 6zM13 6l7 6-7 6z',
   branche: 'M7 4v16M7 14c6 0 10-2 10-7M14 9l3-3 3 3', poubelle: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', micro: 'M12 4a2.5 2.5 0 00-2.5 2.5v5a2.5 2.5 0 005 0v-5A2.5 2.5 0 0012 4zM6 11a6 6 0 0012 0M12 17v3',
   casque: 'M5 14v-2a7 7 0 0114 0v2M5 14h3v5H5zM16 14h3v5h-3z',
-  image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01', epingle: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', avant: 'M14 6l-6 6 6 6', apres: 'M10 6l6 6-6 6', coche: 'M5 12l5 5 9-10', croix: 'M6 6l12 12M18 6L6 18',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5M15 9h.01', epingle: 'M9 4h6l-1 6 3 3H7l3-3zM12 13v7', avant: 'M14 6l-6 6 6 6', apres: 'M10 6l6 6-6 6', etoile: 'M12 4l2.5 5.2 5.5.8-4 3.9 1 5.6-5-2.7-5 2.7 1-5.6-4-3.9 5.5-.8z', coche: 'M5 12l5 5 9-10', croix: 'M6 6l12 12M18 6L6 18',
 };
 function ic(nom) {
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -151,6 +151,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) toutE
 let E = null; // état général : personnages, conversations, réglages
 let V = null; // conversation affichée
 const persoDe = (id) => E.persos.find((p) => p.id === id);
+const favorisDabord = () => [...E.persos].sort((a, b) => b.favori - a.favori); // le reste garde son ordre
 const COULEURS = ['#e08a6d', '#d9a441', '#8fb573', '#5fb3a5', '#6da3d9', '#9b8ae0', '#d67fb0', '#b9b2a6'];
 
 async function rafraichir() {
@@ -252,7 +253,8 @@ function vueAccueil() {
     !E.config.moi.nom && E.chats.length > 0 && h('div', { class: 'bandeau' },
       h('p', { class: 'pousse' }, 'Vos personnages ne savent pas qui vous êtes. Dites-leur en deux lignes.'), h('a', { class: 'btn', href: '#/reglages' }, 'Me présenter')),
     h('div', { class: 'affiches' },
-      E.persos.map((p) => h('div', { class: 'cadre' }, affiche(p, () => ouvrirPerso(p)),
+      favorisDabord().map((p) => h('div', { class: 'cadre' }, affiche(p, () => ouvrirPerso(p)),
+        h('button', { type: 'button', class: 'btn carre etoile', 'aria-pressed': String(p.favori), title: p.favori ? 'Retirer des favoris' : 'Mettre en favori', 'aria-label': `${p.favori ? 'Retirer des favoris' : 'Mettre en favori'} : ${p.name}`, onclick: essayer(async () => { await modifierPerso(p.id, { favori: !p.favori }); vueAccueil(); }) }, ic('etoile')),
         btnIcone('poubelle', `Supprimer ${p.name}`, () => effacerPerso(p, vueAccueil), 'jeter'))),
       h('button', { type: 'button', class: 'affiche plus', onclick: nouveauPerso }, ic('plus'), 'Créer un personnage')),
     h('div', { class: 'rang bloc' },
@@ -377,7 +379,7 @@ function composerScene() {
   const choix = new Set();
   const go = btn('Commencer la scène', () => { d.close(); nouveauChat([...choix]); }, 'fort');
   go.disabled = true;
-  const d = fenetre('Qui entre en scène ?', h('div', { class: 'affiches petites' }, E.persos.map((p) => {
+  const d = fenetre('Qui entre en scène ?', h('div', { class: 'affiches petites' }, favorisDabord().map((p) => {
     const a = affiche(p, () => {
       if (!choix.delete(p.id)) choix.add(p.id);
       a.classList.toggle('choisie', choix.has(p.id));
@@ -584,6 +586,7 @@ const vueChat = async (id, cible) => {
       h('footer', { class: 'pied' })));
   dessinerFil();
   dessinerPied();
+  colorer();
   dessinerDecor();
   dessinerCoulisses();
   const el = cible && elementDe(cible);
@@ -597,6 +600,21 @@ function sousTitre() {
     const mots = [e?.humeur, e?.relation].filter(Boolean).join(', ');
     return mots ? `${p.name} (${mots})` : p.name;
   }).join(', ');
+}
+// La discussion prend la couleur du personnage ; dans une scène à plusieurs, chacun garde la sienne.
+function colorer() {
+  const app = document.getElementById('app');
+  const presents = V ? V.chat.persos.map(persoDe).filter(Boolean) : [];
+  const actif = V && prefs.lire('couleurs', true);
+  app.classList.toggle('colore', !!actif);
+  app.style.removeProperty('--accent');
+  app.style.removeProperty('--sur-accent');
+  if (!actif || presents.length !== 1) return;
+  const c = presents[0].couleur;
+  const [r, v, b] = [1, 3, 5].map((i) => { const x = parseInt(c.slice(i, i + 2), 16) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
+  const clarte = 0.2126 * r + 0.7152 * v + 0.0722 * b;
+  app.style.setProperty('--accent', c);
+  app.style.setProperty('--sur-accent', clarte > 0.18 ? '#160c11' : '#ffffff'); // texte toujours lisible
 }
 function dessinerDecor() {
   const s = document.querySelector('.scene');
@@ -1184,6 +1202,7 @@ function vueReglages() {
         champ('Thème', h('select', { onchange: (e) => { prefs.ecrire('theme', e.target.value); appliquerApparence(); } }, Object.entries(THEMES).map(([k, n]) => h('option', { value: k, selected: k === prefs.lire('theme', 'velours') }, n)))),
         champ('Discussion', h('select', { onchange: (e) => { prefs.ecrire('presentation', e.target.value); appliquerApparence(); } }, [['bulles', 'Bulles'], ['theatre', 'Pièce de théâtre']].map(([k, n]) => h('option', { value: k, selected: k === prefs.lire('presentation', 'bulles') }, n)))),
         champ('Taille du texte', h('select', { onchange: (e) => { prefs.ecrire('taille', Number(e.target.value)); appliquerApparence(); } }, Object.entries(TAILLES).map(([k, n]) => h('option', { value: k, selected: Number(k) === prefs.lire('taille', 18) }, n))))),
+      h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('couleurs', true), onchange: (e) => prefs.ecrire('couleurs', e.target.checked) }), 'Discussion aux couleurs du personnage'),
       h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('reprise', !!LOCAL), onchange: (e) => prefs.ecrire('reprise', e.target.checked) }), 'Ouvrir directement la dernière discussion'),
       LOCAL && h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('notif', true), onchange: (e) => prefs.ecrire('notif', e.target.checked) }), 'Me prévenir quand une réponse arrive'),
       LOCAL && h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: LOCAL.verrou(), onchange: (e) => {
@@ -1194,6 +1213,8 @@ function vueReglages() {
     h('section', { class: 'bloc' }, h('h2', {}, 'Écriture et mémoire'), h('p', { class: 'doux' }, 'Les valeurs de départ conviennent dans la plupart des cas.'),
       champ('Consigne générale', lier(h('textarea', { rows: 4, value: c.sys }), (sys) => maj({ sys })), 'Donnée à tous les personnages.'),
       champ('Nouvelle conversation', h('select', { onchange: essayer((e) => maj({ ouverture: e.target.value })) }, [['ia', 'L’IA plante le décor et parle en premier'], ['fiche', 'Première réplique de la fiche']].map(([k, n]) => h('option', { value: k, selected: k === c.ouverture }, n)))),
+      champ('Émotion', h('select', { onchange: essayer((e) => maj({ emotion: e.target.value })) }, [['forte', 'Expressive'], ['mesuree', 'Retenue']].map(([k, n]) => h('option', { value: k, selected: k === c.emotion }, n)))),
+      h('label', { class: 'case', style: 'margin-bottom:12px' }, h('input', { type: 'checkbox', checked: c.journee, onchange: essayer((e) => maj({ journee: e.target.checked })) }), 'Les personnages connaissent l’heure et vivent entre deux discussions'),
       champ('Longueur des réponses', h('select', { onchange: essayer((e) => maj({ longueur: e.target.value })) }, [['courte', 'Courte'], ['moyenne', 'Moyenne'], ['longue', 'Longue']].map(([k, n]) => h('option', { value: k, selected: k === c.longueur }, n)))),
       h('div', { class: 'grille' },
         nombre('temp', 'Fantaisie (0 à 2)', 0, 2, 0.1), nombre('max_tokens', 'Longueur maximale (tokens)', 16, 200000),
@@ -1334,6 +1355,7 @@ async function naviguer() {
   const moi = ++trajet;
   const [, page, id, sous] = location.hash.split('/');
   V = null;
+  colorer();
   try {
     await rafraichir();
     if (moi !== trajet) return;

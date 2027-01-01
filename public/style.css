@@ -243,3 +243,11 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--outi
 [data-presentation="bulles"] .replique.moi .outils { justify-content: flex-end; margin: 0 -8px 0 0; }
 [data-presentation="bulles"] .replique .outils { margin-left: 4px; }
 @media (max-width: 560px) { .barre { gap: 2px; padding: 8px 6px; } .barre .grand { display: none; } } /* sur téléphone, « Nouvelle conversation » est dans Coulisses */
+
+/* Favoris et couleurs du personnage */
+.btn.etoile { position: absolute; top: 6px; left: 6px; background: rgb(20 10 16 / .72); border-color: transparent; color: #fff; }
+.btn.etoile[aria-pressed="true"] svg { fill: #ffd166; stroke: #ffd166; }
+.colore .replique:not(.moi) .corps { background: color-mix(in oklab, var(--c) 20%, var(--surface)); }
+[data-presentation="theatre"] .colore .replique:not(.moi) .corps { background: none; }
+[data-theme="jour"] .colore .replique:not(.moi) .corps { background: color-mix(in oklab, var(--c) 28%, #fff); }
+[data-theme="jour"] .colore .replique:not(.moi) .corps em { color: #3c4a58; }
