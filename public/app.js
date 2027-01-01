@@ -24,7 +24,7 @@ function h(tag, attrs = {}, ...enfants) {
 const ICONES = {
   retour: 'M15 5l-7 7 7 7', plus: 'M12 5v14M5 12h14', envoyer: 'M4 12l16-8-5 16-3-7z', stop: 'M7 7h10v10H7z',
   reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 104 0 2 2 0 10-4 0M7 17a2 2 0 104 0 2 2 0 10-4 0',
-  loupe: 'M11 5a6 6 0 100 12 6 6 0 000-12zM16 16l4 4', coulisses: 'M4 5h16v14H4zM14 5v14', copier: 'M9 9h10v11H9zM15 9V4H5v11h4',
+  persos: 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 20c0-4 3.5-6 8-6s8 2 8 6', discussions: 'M4 5h16v11H11l-4 4v-4H4z', loupe: 'M11 5a6 6 0 100 12 6 6 0 000-12zM16 16l4 4', coulisses: 'M4 5h16v14H4zM14 5v14', copier: 'M9 9h10v11H9zM15 9V4H5v11h4',
   son: 'M5 10v4h3l5 4V6L8 10zM16 9a4 4 0 010 6M18 6a8 8 0 010 12', muet: 'M5 10v4h3l5 4V6L8 10zM17 10l4 4M21 10l-4 4',
   crayon: 'M5 19l1-4L16 5l3 3L9 18z', refaire: 'M19 12a7 7 0 11-2-5M19 4v4h-4', suite: 'M5 6l7 6-7 6zM13 6l7 6-7 6z',
   branche: 'M7 4v16M7 14c6 0 10-2 10-7M14 9l3-3 3 3', poubelle: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', micro: 'M12 4a2.5 2.5 0 00-2.5 2.5v5a2.5 2.5 0 005 0v-5A2.5 2.5 0 0012 4zM6 11a6 6 0 0012 0M12 17v3',
@@ -206,7 +206,26 @@ function listeChats(chats, actuel) {
     h('span', { class: 'doux petit' }, quand(c.maj))))));
 }
 
-const afficher = (...contenu) => document.getElementById('app').replaceChildren(...contenu);
+const afficher = (...contenu) => { document.getElementById('app').classList.remove('racine'); document.getElementById('app').replaceChildren(...contenu); };
+
+// Pages principales : contenu et menu (en bas sur téléphone, à gauche sur grand écran).
+const MENU = [['', 'persos', 'Personnages'], ['discussions', 'discussions', 'Discussions'], ['images', 'image', 'Images'], ['reglages', 'reglages', 'Réglages']];
+function afficherRacine(page, contenu) {
+  afficher(contenu, h('nav', { class: 'menu', 'aria-label': 'Menu principal' }, MENU.map(([p, icone, nom]) => h('a', { href: `#/${p}`, 'aria-current': p === page ? 'page' : null }, ic(icone), nom))));
+  document.getElementById('app').classList.add('racine');
+}
+
+function vueDiscussions() {
+  afficherRacine('discussions', h('main', { class: 'page etroite' },
+    h('div', { class: 'tete' }, h('h1', {}, 'Discussions'), btnIcone('loupe', 'Rechercher', ouvrirRecherche)),
+    E.chats.length ? listeChats(E.chats) : h('div', {}, h('p', { class: 'doux', style: 'margin-bottom:16px' }, 'Aucune discussion pour l’instant.'), h('a', { class: 'btn fort', href: '#/' }, 'Choisir un personnage'))));
+}
+async function vueImages() {
+  const images = await api('GET', '/images');
+  afficherRacine('images', h('main', { class: 'page' }, h('div', { class: 'tete' }, h('h1', {}, 'Images')),
+    images.length ? h('div', { class: 'galerie' }, images.map((m) => h('button', { type: 'button', title: m.content, onclick: () => voirImage(m) }, h('img', { src: `/images/${m.image}`, alt: m.content, loading: 'lazy' }))))
+      : h('p', { class: 'doux' }, 'Les images créées dans vos discussions apparaîtront ici. Dans une discussion, touchez le bouton image à côté de la saisie.')));
+}
 
 /* ---------- Page : personnages ---------- */
 
@@ -242,8 +261,7 @@ function vueAccueil() {
   const gratuit = E.config.preset === 'pollinations' && !E.config.aCle;
   const sansCle = !E.config.aCle && !['pollinations', 'custom'].includes(E.config.preset);
   const c = h('main', { class: 'page' },
-    h('div', { class: 'tete' }, h('h1', {}, 'À qui voulez-vous parler ?'),
-      btnIcone('loupe', 'Rechercher', ouvrirRecherche), h('a', { class: 'btn nu carre', href: '#/reglages', title: 'Réglages', 'aria-label': 'Réglages' }, ic('reglages'))),
+    h('div', { class: 'tete' }, h('h1', {}, 'À qui voulez-vous parler ?')),
     bandeauMaj(),
     (gratuit || sansCle) && h('div', { class: 'bandeau' },
       h('p', { class: 'pousse' }, gratuit ? 'Sans clé, vous avez environ une réponse toutes les 45 secondes. Une clé gratuite supprime presque toute l’attente.' : `Le service ${E.config.preset} attend votre clé.`),
@@ -258,15 +276,14 @@ function vueAccueil() {
         btnIcone('poubelle', `Supprimer ${p.name}`, () => effacerPerso(p, vueAccueil), 'jeter'))),
       h('button', { type: 'button', class: 'affiche plus', onclick: nouveauPerso }, ic('plus'), 'Créer un personnage')),
     h('div', { class: 'rang bloc' },
-      btn('Nouvelle aventure', nouvelleAventure, 'fort'),
+      prefs.lire('aventures', false) && btn('Nouvelle aventure', nouvelleAventure),
       E.persos.length > 1 && btn('Scène à plusieurs', composerScene),
       E.persos.length < 2 && btn('Ajouter trois exemples', essayer(async () => {
         for (const x of EXEMPLES) await api('POST', '/persos', x);
         await rafraichir();
         vueAccueil();
-      }))),
-    E.chats.length > 0 && h('section', {}, h('h2', {}, 'Reprendre'), listeChats(E.chats)));
-  afficher(c);
+      }))));
+  afficherRacine('', c);
 }
 
 // Suppression définitive, après confirmation.
@@ -426,6 +443,7 @@ function formater(texte) {
 function voirImage(m) {
   const src = `/images/${m.image}`;
   const d = fenetre('Image', h('img', { src, alt: m.content, class: 'grande' }), [btn('Fermer', () => d.close()),
+    m.chat && h('a', { class: 'btn', href: `#/chat/${m.chat}/${m.id}`, onclick: () => d.close() }, 'Voir la discussion'),
     LOCAL ? btn('Enregistrer dans le téléphone', essayer(async () => { await LOCAL.enregistrerImage(m.image); d.close(); avis('Image enregistrée dans Téléchargements, dossier Chat IA.'); }), 'fort')
       : h('a', { class: 'btn fort', href: src, download: `image-${m.image}` }, 'Enregistrer')]);
 }
@@ -572,11 +590,11 @@ const vueChat = async (id, cible) => {
   const f = h('div', { class: 'fil', onscroll: () => { enBas = f.scrollHeight - f.scrollTop - f.clientHeight < 90; } });
   afficher(
     h('aside', { class: 'lateral' },
-      h('div', { class: 'haut rang' }, h('a', { class: 'btn nu pousse', style: 'justify-content:flex-start', href: '#/' }, ic('retour'), 'Personnages'), btnIcone('loupe', 'Rechercher', ouvrirRecherche)),
+      h('div', { class: 'haut rang' }, h('a', { class: 'btn nu pousse', style: 'justify-content:flex-start', href: '#/' }, ic('persos'), 'Personnages'), btnIcone('loupe', 'Rechercher', ouvrirRecherche)),
       listeChats(E.chats, id)),
     h('main', { class: 'scene' },
       h('header', { class: 'barre' },
-        h('a', { class: 'btn nu carre', href: '#/', title: 'Personnages', 'aria-label': 'Retour aux personnages' }, ic('retour')),
+        h('a', { class: 'btn nu carre', href: '#/discussions', title: 'Discussions', 'aria-label': 'Retour aux discussions' }, ic('retour')),
         h('div', { class: 'txt' }, h('h3', {}, info?.titre || 'Conversation'), h('span', { class: 'doux petit' }, sousTitre())),
         Voix.dictee && Voix.lecture && btnIcone('casque', 'Conversation mains libres', mainsLibres),
         Voix.lecture && autoLecture,
@@ -619,8 +637,11 @@ function colorer() {
 function dessinerDecor() {
   const s = document.querySelector('.scene');
   if (!s) return;
-  s.classList.toggle('avec-decor', !!V.chat.decor);
-  s.style.setProperty('--decor', V.chat.decor ? `url("/images/${V.chat.decor}")` : 'none');
+  const { type, image } = E.config.fond;
+  const photo = V.chat.decor || (type === 'photo' && image); // le décor de la discussion passe avant le fond général
+  s.classList.toggle('avec-decor', !!photo);
+  s.dataset.fond = photo ? 'photo' : type === 'photo' ? 'uni' : type;
+  s.style.setProperty('--decor', photo ? `url("/images/${photo}")` : 'none');
 }
 
 // Au-dessus de la saisie : souvenirs à confirmer et suites proposées.
@@ -795,11 +816,11 @@ async function generer(options) {
   const peindre = () => { // au plus une fois par image affichée
     attendu = false;
     if (!corps) return;
-    corps.replaceChildren(...formater(recu));
-    (corps.lastElementChild || corps).classList.add('curseur');
+    if (!recu.trim()) corps.replaceChildren(h('span', { class: 'points', role: 'img', 'aria-label': 'Il écrit' }, h('i'), h('i'), h('i')));
+    else { corps.replaceChildren(...formater(recu)); (corps.lastElementChild || corps).classList.add('curseur'); }
     suivreBas();
   };
-  const ajouter = (m) => { moi.chat.msgs.push(m); if (moi === V) { if (moi.chat.msgs.length === 1) fil().replaceChildren(); fil().append(bulle(m)); suivreBas(true); } };
+  const ajouter = (m) => { moi.chat.msgs.push(m); if (moi === V) { if (moi.chat.msgs.length === 1) fil().replaceChildren(); const b = bulle(m); b.classList.add('arrive'); fil().append(b); suivreBas(true); } };
   let reussi = false;
   try {
     await apiFlux(`/chats/${moi.chat.id}/generer`, options, (e) => {
@@ -823,6 +844,7 @@ async function generer(options) {
         const i = moi.chat.msgs.findIndex((m) => m.id === e.message.id);
         if (i >= 0) moi.chat.msgs[i] = e.message;
         reussi = !e.annule;
+        if (reussi) vibrer();
         if (moi === V) {
           clearInterval(compteARebours);
           etat(e.avis);
@@ -947,6 +969,8 @@ function dessinerCoulisses() {
       })),
     presents.map((p) => h('section', {}, h('div', { class: 'rang' }, h('h3', { class: 'pousse' }, `Souvenirs de ${p.name}`), h('a', { class: 'petit', href: `#/perso/${p.id}` }, 'Fiche')), listeFaits(p))),
     h('section', { class: 'rang' },
+      btn('Photo de fond', () => choisirPhoto(`/chats/${id}/fond`, (r) => { V.chat.decor = r.decor; dessinerDecor(); dessinerCoulisses(); })),
+      chat.decor && btn('Retirer le fond', essayer(async () => { await maj({ decor: '' }); V.chat.decor = ''; dessinerDecor(); dessinerCoulisses(); })),
       btn('Ce que l’IA reçoit', () => voirContexte(chat, presents)),
       btn('Nouvelle conversation', () => nouveauChat(chat.persos)),
       boutonFichier('Exporter', `/chats/${id}/markdown`),
@@ -1078,10 +1102,10 @@ function listeUnivers(id) {
 }
 
 // Réduit une photo à 900 px avant l'envoi.
-async function reduireImage(f) {
+async function reduireImage(f, max = 900) {
   let img;
   try { img = await createImageBitmap(f); } catch { throw new Error('Cette image ne peut pas être lue.'); }
-  const r = Math.min(1, 900 / Math.max(img.width, img.height));
+  const r = Math.min(1, max / Math.max(img.width, img.height));
   const c = h('canvas', { width: Math.round(img.width * r), height: Math.round(img.height * r) });
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return new Promise((ok) => { c.toBlob(ok, 'image/webp', 0.9); });
@@ -1119,13 +1143,42 @@ const SERVICES_IMAGE = {
   pollinations: { nom: 'Pollinations, gratuit, une image toutes les 45 s', image: { url: 'https://image.pollinations.ai/prompt/{prompt}?width={largeur}&height={hauteur}&seed={hasard}&model=flux&nologo=true', model: '' } },
   venice: { nom: 'Venice, environ 1 centime par image', image: { url: 'https://api.venice.ai/api/v1/image/generate', model: 'venice-sd35' } },
 };
-const THEMES = { velours: 'Velours', nuit: 'Nuit noire', foret: 'Forêt', jour: 'Jour' };
+const THEMES = { elegant: 'Élégant', velours: 'Velours', nuit: 'Nuit noire', foret: 'Forêt', jour: 'Jour' };
 const TAILLES = { 16: 'Petite', 18: 'Normale', 21: 'Grande', 25: 'Très grande' };
+// Petite vibration à l'arrivée d'une réponse, sur téléphone.
+function vibrer() {
+  if (!prefs.lire('vibration', true)) return;
+  if (LOCAL) LOCAL.vibrer(); else navigator.vibrate?.(15);
+}
+// Ouvre la galerie du téléphone ou du PC et envoie la photo choisie.
+function choisirPhoto(chemin, apres) {
+  const i = h('input', { type: 'file', accept: 'image/*', hidden: true, onchange: essayer(async () => {
+    const f = i.files[0];
+    i.remove();
+    if (f) await apres(await api('POST', chemin, await reduireImage(f, 1600)));
+  }) });
+  document.body.append(i);
+  i.click();
+}
+const FONDS = { uni: 'Uni', degrade: 'Dégradé', points: 'Petits points', lignes: 'Lignes fines', photo: 'Ma photo' };
+function reglageFond() {
+  const poser = (c) => { E.config = c; choix.value = c.fond.type; changer.hidden = c.fond.type !== 'photo'; };
+  const photo = () => choisirPhoto('/fond', (c) => { poser(c); avis('Photo de fond enregistrée.'); });
+  const choix = h('select', { onchange: essayer(async () => {
+    if (choix.value === 'photo' && !E.config.fond.image) { choix.value = E.config.fond.type; photo(); return; }
+    poser(await api('PATCH', '/config', { fond: { ...E.config.fond, type: choix.value } }));
+  }) }, Object.entries(FONDS).map(([k, n]) => h('option', { value: k, selected: k === E.config.fond.type }, n)));
+  const changer = btn('Changer la photo', photo);
+  changer.hidden = E.config.fond.type !== 'photo';
+  return h('div', {}, champ('Fond des discussions', choix), changer);
+}
 function appliquerApparence() {
-  document.documentElement.dataset.theme = prefs.lire('theme', 'velours');
+  document.documentElement.dataset.theme = prefs.lire('theme', 'elegant');
   document.documentElement.dataset.presentation = prefs.lire('presentation', 'bulles');
   document.documentElement.style.setProperty('--taille', `${prefs.lire('taille', 18)}px`);
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim();
+  const fond = document.querySelector('meta[name="theme-color"]').content;
+  LOCAL?.barres(parseInt(`ff${fond.length === 4 ? fond.slice(1).replace(/./g, '$&$&') : fond.slice(1)}`, 16) | 0, prefs.lire('theme', 'elegant') === 'jour');
 }
 
 const etatCopie = () => (E.sauvegarde.erreur ? `Dernière copie ratée : ${E.sauvegarde.erreur}`
@@ -1150,7 +1203,7 @@ function vueReglages() {
   const telephone = h('section', { class: 'bloc', id: 'telephone' });
 
   const page = h('main', { class: 'page etroite' },
-    h('div', { class: 'tete' }, h('a', { class: 'btn nu carre', href: '#/', 'aria-label': 'Retour', title: 'Retour' }, ic('retour')), h('h1', {}, 'Réglages')),
+    h('div', { class: 'tete' }, h('h1', {}, 'Réglages')),
 
     h('section', { class: 'bloc' }, h('h2', {}, 'Service d’IA'), h('p', { class: 'doux' }, 'Le moteur qui écrit les répliques. Chaque service garde sa propre clé.'),
       champ('Service', h('select', { onchange: essayer(async (e) => { toutEnregistrer(); await maj({ preset: e.target.value }); vueReglages(); }) },
@@ -1199,9 +1252,12 @@ function vueReglages() {
 
     h('section', { class: 'bloc' }, h('h2', {}, 'Apparence'), h('p', { class: 'doux' }, 'Propre à cet appareil.'),
       h('div', { class: 'grille' },
-        champ('Thème', h('select', { onchange: (e) => { prefs.ecrire('theme', e.target.value); appliquerApparence(); } }, Object.entries(THEMES).map(([k, n]) => h('option', { value: k, selected: k === prefs.lire('theme', 'velours') }, n)))),
+        champ('Thème', h('select', { onchange: (e) => { prefs.ecrire('theme', e.target.value); appliquerApparence(); } }, Object.entries(THEMES).map(([k, n]) => h('option', { value: k, selected: k === prefs.lire('theme', 'elegant') }, n)))),
         champ('Discussion', h('select', { onchange: (e) => { prefs.ecrire('presentation', e.target.value); appliquerApparence(); } }, [['bulles', 'Bulles'], ['theatre', 'Pièce de théâtre']].map(([k, n]) => h('option', { value: k, selected: k === prefs.lire('presentation', 'bulles') }, n)))),
         champ('Taille du texte', h('select', { onchange: (e) => { prefs.ecrire('taille', Number(e.target.value)); appliquerApparence(); } }, Object.entries(TAILLES).map(([k, n]) => h('option', { value: k, selected: Number(k) === prefs.lire('taille', 18) }, n))))),
+      reglageFond(),
+      h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('vibration', true), onchange: (e) => { prefs.ecrire('vibration', e.target.checked); vibrer(); } }), 'Vibration légère à l’arrivée d’une réponse'),
+      h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('aventures', false), onchange: (e) => prefs.ecrire('aventures', e.target.checked) }), 'Proposer les aventures sur l’accueil'),
       h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('couleurs', true), onchange: (e) => prefs.ecrire('couleurs', e.target.checked) }), 'Discussion aux couleurs du personnage'),
       h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('reprise', !!LOCAL), onchange: (e) => prefs.ecrire('reprise', e.target.checked) }), 'Ouvrir directement la dernière discussion'),
       LOCAL && h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('notif', true), onchange: (e) => prefs.ecrire('notif', e.target.checked) }), 'Me prévenir quand une réponse arrive'),
@@ -1276,7 +1332,7 @@ function vueReglages() {
     avis(`Importé : ${r.persos} personnage${r.persos > 1 ? 's' : ''}, ${r.chats} conversation${r.chats > 1 ? 's' : ''}.`);
   }) });
   page.append(importeur);
-  afficher(page);
+  afficherRacine('reglages', page);
   if (c.aCle || c.preset === 'pollinations') chargerModeles().catch(() => {}); // suggestions facultatives
   if (E.local) dessinerTelephone(telephone);
   else telephone.remove();
@@ -1362,6 +1418,8 @@ async function naviguer() {
     if (page === 'chat') await vueChat(id, sous);
     else if (page === 'perso') vueFiche(id);
     else if (page === 'reglages') vueReglages();
+    else if (page === 'discussions') vueDiscussions();
+    else if (page === 'images') await vueImages();
     else vueAccueil();
   } catch (e) {
     afficher(h('main', { class: 'page' }, h('h1', {}, 'Impossible d’ouvrir cette page'), h('p', { style: 'margin:12px 0 20px' }, e.message),

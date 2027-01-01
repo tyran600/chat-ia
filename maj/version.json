@@ -1,18 +1,18 @@
 {
-  "version": "5.1",
-  "code": 10,
+  "version": "5.2",
+  "code": 11,
   "notes": [
-    "Personnages plus expressifs, avec un réglage d'émotion",
-    "Étoile sur chaque personnage : les favoris passent en haut",
-    "La discussion prend la couleur du personnage",
-    "Il connaît l'heure et a vécu sa journée depuis votre dernier échange"
+    "Nouveau style sombre et élégant (les anciens thèmes restent dans Réglages)",
+    "Menu en bas : Personnages, Discussions, Images, Réglages",
+    "Fond de discussion au choix, ou votre propre photo",
+    "Animations douces et vibration légère à l'arrivée d'une réponse"
   ],
   "programme": {
-    "fichier": "programme-5.1.json",
-    "sha256": "e412902af31c7419e674763002f38327aa69903eafe0223e6bdbd8a79660511f"
+    "fichier": "programme-5.2.json",
+    "sha256": "cae5d413621da29a8bdb5322beee13687b8364ce0b1d9393ddcc6c34ea515b30"
   },
   "apk": {
-    "fichier": "ChatIA-5.1.apk",
-    "sha256": "92d43e3809dfb1082dee0386b76dfb361e556ff9ea99da25972ae17333694e00"
+    "fichier": "ChatIA-5.2.apk",
+    "sha256": "befdbff75a0d3197cb8c44a00fc2166ef05a94d32a3b2bb00c4cd4ec565f680a"
   }
 }

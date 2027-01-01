@@ -17,6 +17,8 @@ import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -99,7 +101,7 @@ public class MainActivity extends Activity {
         Veille.creerCanaux(this);
         lireLien(getIntent());
         web = new WebView(this);
-        web.setBackgroundColor(0xff24121c);
+        web.setBackgroundColor(0xff14151a);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -112,7 +114,7 @@ public class MainActivity extends Activity {
         FrameLayout cadre = new FrameLayout(this);
         cadre.addView(web);
         FrameLayout r = new FrameLayout(this);
-        r.setBackgroundColor(0xff24121c);
+        r.setBackgroundColor(0xff14151a);
         r.setClickable(true);
         Button b = new Button(this);
         b.setText("Déverrouiller");
@@ -516,6 +518,26 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface public void arreterEcoute() {
             runOnUiThread(new Runnable() { @Override public void run() { if (oreille != null) oreille.cancel(); } });
+        }
+
+        /** Petite vibration, si le téléphone n'est pas en silencieux total. */
+        @JavascriptInterface public void vibrer() {
+            try {
+                Vibrator v = getSystemService(Vibrator.class);
+                if (v == null || !v.hasVibrator()) return;
+                v.vibrate(Build.VERSION.SDK_INT >= 29 ? VibrationEffect.createPredefined(VibrationEffect.EFFECT_CLICK) : VibrationEffect.createOneShot(18, 80));
+            } catch (RuntimeException e) { /* sans importance */ }
+        }
+
+        /** Accorde les barres d'Android au thème. */
+        @JavascriptInterface public void barres(final int couleur, final boolean clair) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    getWindow().setStatusBarColor(couleur);
+                    getWindow().setNavigationBarColor(couleur);
+                    getWindow().getDecorView().setSystemUiVisibility(clair ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+                }
+            });
         }
 
         /** Garde l'écran allumé pendant une conversation mains libres. */

@@ -1,4 +1,4 @@
-- Personnages plus expressifs, avec un réglage d'émotion
-- Étoile sur chaque personnage : les favoris passent en haut
-- La discussion prend la couleur du personnage
-- Il connaît l'heure et a vécu sa journée depuis votre dernier échange
+- Nouveau style sombre et élégant (les anciens thèmes restent dans Réglages)
+- Menu en bas : Personnages, Discussions, Images, Réglages
+- Fond de discussion au choix, ou votre propre photo
+- Animations douces et vibration légère à l'arrivée d'une réponse
