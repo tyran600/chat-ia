@@ -11,6 +11,7 @@ const readline = require('readline');
 const store = require('./lib/store');
 const moteur = require('./lib/moteur');
 const memoire = require('./lib/memoire');
+const { creerSauvegarde, lieuPC } = require('./lib/sauvegarde');
 
 /* ---------- Affichage ---------- */
 
@@ -242,6 +243,7 @@ async function traiter(ligne) {
 function demarrer() {
   const config = store.chargerConfig();
   const avis = store.preparer();
+  const sauvegarde = creerSauvegarde(lieuPC());
   dire(gras('Chat IA') + gris(`   ${config.preset} ${config.model}   /aide pour les commandes`));
   if (avis) dire(jaune(avis));
   // Reprend la dernière conversation ; à défaut, crée un premier personnage.
@@ -265,6 +267,7 @@ function demarrer() {
     while (file.length) {
       try {
         if (!(await traiter(file.shift()))) return quitter();
+        await sauvegarde.automatique().catch((e) => info(`Copie de sécurité impossible : ${e.message}`));
       } catch (e) {
         dire(rouge(`Erreur : ${e.message}`));
       }

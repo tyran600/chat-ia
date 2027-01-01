@@ -1,4 +1,3 @@
-- Images : taille, éléments à éviter, style libre et options à cocher, avec aperçu
-- Illustration automatique après chaque réponse, si vous la cochez
-- Images Venice : accès direct, meilleur réglage de qualité
-- Si l'IA n'arrive pas à décrire la scène, l'image est faite quand même
+- Copie automatique dans vos fichiers après chaque message
+- « Tout sauvegarder » enregistre directement, sans choisir de dossier
+- Téléphone : Téléchargements, dossier Chat IA. PC : Documents, dossier Chat IA

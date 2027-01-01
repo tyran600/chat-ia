@@ -2,11 +2,16 @@ package fr.chatia.app;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.DownloadManager;
 import android.app.PendingIntent;
+import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
+import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
@@ -55,7 +60,9 @@ import java.util.concurrent.Executors;
  */
 public class MainActivity extends Activity {
     private static final String HOTE = "appassets.androidplatform.net"; // adresse réservée aux pages internes, jamais sur le réseau
-    private static final int CHOISIR = 1, ENREGISTRER = 2, MICRO = 3;
+    private static final int CHOISIR = 1, MICRO = 3;
+    private static final Uri TELECHARGEMENTS = Uri.parse("content://media/external/downloads"); // Android 10+
+    private static final String DEPOTS = "Download/Chat IA/";
 
     private static MainActivity ouverte; // pour que l'installation puisse prévenir la page
     private WebView web;
@@ -64,8 +71,8 @@ public class MainActivity extends Activity {
     private volatile boolean parolePrete;
     private SpeechRecognizer oreille;
     private ValueCallback<Uri[]> choixFichier;
-    private byte[] aEnregistrer;
     private String lien = "";
+    private final ExecutorService depots = Executors.newSingleThreadExecutor(); // écritures dans l'ordre
     private final ExecutorService reseau = Executors.newCachedThreadPool();
     private final Map<String, HttpURLConnection> requetes = new ConcurrentHashMap<String, HttpURLConnection>();
 
@@ -123,6 +130,26 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        signaler("pause", "", ""); // dernière chance de copier ce qui attendait
+        super.onPause();
+    }
+
+    /** Fichier déjà déposé sous ce nom par cette installation, ou null. */
+    private Uri trouverDepot(String nom) {
+        Cursor c = getContentResolver().query(TELECHARGEMENTS, new String[]{"_id"}, "_display_name=? AND relative_path=?", new String[]{nom, DEPOTS}, null);
+        if (c == null) return null;
+        try { return c.moveToFirst() ? ContentUris.withAppendedId(TELECHARGEMENTS, c.getLong(0)) : null; } finally { c.close(); }
+    }
+
+    /** Avant Android 10 : dossier de l'appli sur le stockage partagé, sans permission. */
+    private File dossierAncien() {
+        File d = new File(getExternalFilesDir(null), "Chat IA");
+        d.mkdirs();
+        return d;
+    }
+
+    @Override
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack();
         else moveTaskToBack(true); // l'appli reste prête, une réponse en cours peut finir
@@ -134,6 +161,7 @@ public class MainActivity extends Activity {
         if (oreille != null) oreille.destroy();
         if (parole != null) parole.shutdown();
         reseau.shutdownNow();
+        depots.shutdown(); // laisse finir une copie en cours
         web.destroy();
         super.onDestroy();
     }
@@ -214,15 +242,6 @@ public class MainActivity extends Activity {
         if (demande == CHOISIR && choixFichier != null) {
             choixFichier.onReceiveValue(u == null ? null : new Uri[]{u});
             choixFichier = null;
-        } else if (demande == ENREGISTRER && aEnregistrer != null) {
-            if (u != null) {
-                try {
-                    OutputStream o = getContentResolver().openOutputStream(u);
-                    try { o.write(aEnregistrer); } finally { o.close(); }
-                    signaler("enregistre", "", "ok");
-                } catch (Exception e) { signaler("enregistre", "", "erreur"); }
-            }
-            aEnregistrer = null;
         }
     }
 
@@ -422,13 +441,61 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface public void enregistrer(final String nom, final String type, final String contenu) {
-            runOnUiThread(new Runnable() {
+        /** Écrit un fichier dans Téléchargements/Chat IA, sans rien demander. Un fichier du même nom est remplacé. */
+        @JavascriptInterface public void deposer(final String id, final String nom, final String type, final String contenu) {
+            depots.execute(new Runnable() {
                 @Override public void run() {
                     try {
-                        aEnregistrer = contenu.getBytes("UTF-8");
-                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(type).putExtra(Intent.EXTRA_TITLE, nom), ENREGISTRER);
-                    } catch (Exception e) { signaler("enregistre", "", "erreur"); }
+                        byte[] b = contenu.getBytes("UTF-8");
+                        OutputStream o;
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            Uri u = trouverDepot(nom);
+                            if (u == null) {
+                                ContentValues v = new ContentValues();
+                                v.put("_display_name", nom);
+                                v.put("mime_type", type);
+                                v.put("relative_path", DEPOTS);
+                                u = getContentResolver().insert(TELECHARGEMENTS, v);
+                            }
+                            if (u == null) throw new IOException("dossier Téléchargements inaccessible");
+                            o = getContentResolver().openOutputStream(u, "wt");
+                        } else o = new FileOutputStream(new File(dossierAncien(), nom));
+                        if (o == null) throw new IOException("fichier inaccessible");
+                        try { o.write(b); } finally { o.close(); }
+                        signaler("depot", id, "");
+                    } catch (Exception e) { signaler("depot", id, "Sauvegarde impossible : " + e.getMessage()); }
+                }
+            });
+        }
+
+        /** Noms des fichiers déposés par cette installation. */
+        @JavascriptInterface public String depots() {
+            JSONArray a = new JSONArray();
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    Cursor c = getContentResolver().query(TELECHARGEMENTS, new String[]{"_display_name"}, "relative_path=?", new String[]{DEPOTS}, null);
+                    if (c != null) try { while (c.moveToNext()) a.put(c.getString(0)); } finally { c.close(); }
+                } else {
+                    String[] l = dossierAncien().list();
+                    if (l != null) for (String n : l) a.put(n);
+                }
+            } catch (RuntimeException e) { /* liste indisponible : rien ne sera retiré */ }
+            return a.toString();
+        }
+
+        @JavascriptInterface public void retirerDepot(String nom) {
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    Uri u = trouverDepot(nom);
+                    if (u != null) getContentResolver().delete(u, null, null);
+                } else if (!nom.contains("/")) new File(dossierAncien(), nom).delete();
+            } catch (RuntimeException e) { /* l'ancienne copie reste, sans gravité */ }
+        }
+
+        @JavascriptInterface public void ouvrirDepots() {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    try { startActivity(new Intent(DownloadManager.ACTION_VIEW_DOWNLOADS)); } catch (RuntimeException e) { /* aucune appli de fichiers */ }
                 }
             });
         }

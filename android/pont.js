@@ -97,7 +97,7 @@
   /* ---------- Chargement de lib ---------- */
 
   const MODULES = { /*MODULES*/ };
-  const natifs = { fs, path, crypto };
+  const natifs = { fs, path, crypto, os: {} };
   const charges = {};
   function require(nom) {
     if (natifs[nom]) return natifs[nom];
@@ -119,7 +119,7 @@
     const m = /\/(personnages|conversations)\/([a-f0-9]{12})\.json$/.exec(f);
     if (!m) return;
     clearTimeout(attente.get(m[2]));
-    attente.set(m[2], setTimeout(() => { attente.delete(m[2]); diffuser({ type: m[1] === 'personnages' ? 'persos' : 'chats', id: m[2] }); }, 120));
+    attente.set(m[2], setTimeout(() => { attente.delete(m[2]); diffuser({ type: m[1] === 'personnages' ? 'persos' : 'chats', id: m[2] }); sauvegarde.programmer(); }, 120));
   }
 
   /* ---------- Liaison avec le PC ---------- */
@@ -175,7 +175,22 @@
   /* ---------- API locale, même forme que celle du PC ---------- */
 
   store.preparer();
-  const api = require('./routes').creerAPI({ diffuser, avis: () => '', telephone: true, routes: ROUTES });
+  // Copies de sécurité dans Téléchargements/Chat IA, visibles dans l'appli Fichiers du téléphone.
+  let numero = 0;
+  const deposer = (nom, type, contenu) => new Promise((ok, ko) => {
+    const id = String(++numero);
+    const fin = quand('depot', (qui, r) => { if (qui !== id) return; fin(); if (r) ko(new Error(r)); else ok(); });
+    P.deposer(id, nom, type, contenu);
+  });
+  const sauvegarde = require('./sauvegarde').creerSauvegarde({
+    dossier: () => 'Téléchargements, dossier Chat IA',
+    deposer: (nom, contenu) => deposer(nom, 'application/json', contenu),
+    lister: () => JSON.parse(P.depots()),
+    retirer: (nom) => P.retirerDepot(nom),
+  });
+  quand('pause', () => sauvegarde.finir());
+
+  const api = require('./routes').creerAPI({ diffuser, sauvegarde, avis: () => '', telephone: true, routes: ROUTES });
   async function preparer(methode, chemin, corps) {
     const url = new URL(`/api${chemin}`, 'http://x');
     const route = api.trouver(methode, url.pathname);
@@ -198,7 +213,8 @@
       await api.reserver(route)(ctx, (type, d = {}) => recevoir({ type, ...structuredClone(d) }));
     },
     lien: () => P.lien(),
-    enregistrer: (f) => P.enregistrer(f.fichier, f.type, f.contenu),
+    enregistrer: (f) => deposer(f.fichier, f.type, f.contenu),
+    ouvrirDossier: () => P.ouvrirDepots(),
     veiller: (oui) => P.veiller(oui),
   };
 })();

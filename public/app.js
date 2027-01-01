@@ -109,7 +109,7 @@ async function apiFlux(chemin, corps, recevoir) {
 
 // Bouton qui enregistre un fichier produit par l'API.
 const boutonFichier = (texte, chemin) => (LOCAL
-  ? btn(texte, essayer(async () => LOCAL.enregistrer(await api('GET', chemin))))
+  ? btn(texte, essayer(async () => { const f = await api('GET', chemin); await LOCAL.enregistrer(f); avis(`${f.fichier} est dans Téléchargements, dossier Chat IA.`); }))
   : h('a', { class: 'btn', href: `/api${chemin}`, download: '' }, texte));
 
 /* ---------- Messages à l'écran ---------- */
@@ -1069,6 +1069,9 @@ function appliquerApparence() {
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim();
 }
 
+const etatCopie = () => (E.sauvegarde.erreur ? `Dernière copie ratée : ${E.sauvegarde.erreur}`
+  : E.sauvegarde.quand ? `Dernière copie : ${quand(E.sauvegarde.quand)}.` : 'La première copie se fera au prochain message.');
+
 function vueReglages() {
   const c = E.config;
   const maj = async (champs) => { E.config = await api('PATCH', '/config', champs); };
@@ -1162,10 +1165,21 @@ function vueReglages() {
       champ('Modèle', lier(h('input', { value: c.image.model, spellcheck: 'false' }), (model) => maj({ image: { model } }))),
       champ('Clé', lier(h('input', { type: 'password', autocomplete: 'off', placeholder: c.image.aCle ? 'Clé enregistrée' : 'Facultative' }), (key) => maj({ image: { key } })), 'Inutile si vous avez déjà enregistré la clé du même service plus haut.')),
 
-    h('section', { class: 'bloc' }, h('h2', {}, 'Sauvegarde'), h('p', { class: 'doux' }, 'Un seul fichier : personnages, souvenirs, conversations et images. Les clés n’y sont pas.'),
-      h('div', { class: 'rang' }, boutonFichier('Tout sauvegarder', '/sauvegarde'),
+    h('section', { class: 'bloc' }, h('h2', {}, 'Sauvegarde'), h('p', { class: 'doux' }, 'Une copie se fait toute seule après chaque message. Elle reste dans vos fichiers même si vous désinstallez Chat IA.'),
+      h('p', { role: 'status', id: 'copie', style: 'margin-bottom:4px' }, etatCopie()),
+      h('p', { class: 'doux petit', style: 'margin-bottom:12px;overflow-wrap:anywhere' }, `${E.local || E.telephone ? 'Dossier' : 'Dossier, sur le PC'} : ${E.sauvegarde.dossier}`),
+      h('div', { class: 'rang' }, btn('Tout sauvegarder', async (e) => {
+        const b = e.currentTarget;
+        b.disabled = true;
+        b.textContent = 'Sauvegarde en cours…';
+        await essayer(async () => { const r = await api('POST', '/sauvegarder'); avis(`Sauvegardé : ${r.nom}`); await rafraichir(); document.getElementById('copie')?.replaceChildren(etatCopie()); })();
+        b.disabled = false;
+        b.textContent = 'Tout sauvegarder';
+      }, 'fort'),
+        E.telephone && btn('Ouvrir les fichiers', () => LOCAL.ouvrirDossier()),
+        E.local && btn('Ouvrir le dossier', essayer(() => api('POST', '/ouvrir-sauvegardes'))),
         btn('Importer', () => importeur.click())),
-      h('p', { class: 'doux petit', style: 'margin-top:8px' }, 'L’import ajoute sans rien remplacer. Il accepte aussi les exports de la première version.')),
+      h('p', { class: 'doux petit', style: 'margin-top:8px' }, 'Personnages, souvenirs, conversations et images y sont, jamais vos clés. L’import ajoute sans rien remplacer, et accepte les exports de la première version.')),
     h('section', { class: 'bloc' }, h('h2', {}, 'Version'), h('p', { class: 'doux' }, `Vous utilisez la version ${E.version}.`),
       bandeauMaj() || (peutMettreAJour() ? btn('Chercher une mise à jour', essayer(async (e) => {
         const b = e.currentTarget;
@@ -1173,11 +1187,11 @@ function vueReglages() {
         try { await chercherMaj(true); } finally { b.disabled = false; }
         if (MAJ.disponible) { vueReglages(); document.querySelector('.bandeau')?.scrollIntoView({ block: 'center' }); } else avis('Vous avez déjà la dernière version.');
       })) : h('p', { class: 'doux' }, 'Les mises à jour s’installent depuis le PC.'))),
-    E.local && btn('Arrêter Chat IA', async () => {
+    E.local && h('div', {}, btn('Arrêter Chat IA', async () => {
       if (!(await confirmer('Arrêter Chat IA ?', 'Le téléphone ne pourra plus s’y connecter. Relancez ui.bat pour revenir.', 'Arrêter'))) return;
       await essayer(() => api('POST', '/quitter'))();
       afficher(h('main', { class: 'page' }, h('h1', {}, 'Chat IA est arrêté.'), h('p', {}, 'Vous pouvez fermer cette fenêtre.')));
-    }));
+    })));
   const importeur = h('input', { type: 'file', accept: '.json,application/json', hidden: true, onchange: essayer(async () => {
     const f = importeur.files[0];
     importeur.value = '';
@@ -1322,6 +1336,5 @@ naviguer().then(() => { if (E?.avis && !prefs.lire('avisVu')) { prefs.ecrire('av
   synchroniser();
   LOCAL.quand('lien', suivreLien);
   LOCAL.quand('retour', () => synchroniser());
-  LOCAL.quand('enregistre', (_, r) => avis(r === 'ok' ? 'Fichier enregistré.' : 'Enregistrement impossible.'));
   setInterval(() => { if (!document.hidden && !V?.occupe) synchroniser(); }, 60000);
 });

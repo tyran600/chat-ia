@@ -1,18 +1,17 @@
 {
-  "version": "4.2",
-  "code": 6,
+  "version": "4.3",
+  "code": 7,
   "notes": [
-    "Images : taille, éléments à éviter, style libre et options à cocher, avec aperçu",
-    "Illustration automatique après chaque réponse, si vous la cochez",
-    "Images Venice : accès direct, meilleur réglage de qualité",
-    "Si l'IA n'arrive pas à décrire la scène, l'image est faite quand même"
+    "Copie automatique dans vos fichiers après chaque message",
+    "« Tout sauvegarder » enregistre directement, sans choisir de dossier",
+    "Téléphone : Téléchargements, dossier Chat IA. PC : Documents, dossier Chat IA"
   ],
   "programme": {
-    "fichier": "programme-4.2.json",
-    "sha256": "646faf7482b977481a352f00c7ef3d89f5617f274ac6b619eaab65456d853402"
+    "fichier": "programme-4.3.json",
+    "sha256": "91be90070cb5f9e9352efee1e3b516a8730bde6bc969b3c57a4af20ebf2bdb47"
   },
   "apk": {
-    "fichier": "ChatIA-4.2.apk",
-    "sha256": "0955548a1e7c8e400a6caaf08f68ce00f31c47c423aa732d3ac988da5d232360"
+    "fichier": "ChatIA-4.3.apk",
+    "sha256": "0c3321bc9fafac733cbbdecbc26b1f586c6ed611664a95a8ed18cd9c11f59855"
   }
 }

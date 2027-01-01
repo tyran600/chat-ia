@@ -56,7 +56,11 @@ L'application marche ensuite sans le PC, avec Internet pour joindre le service d
 | `ChatIA.apk`, `android` | l'application Android et ses sources. |
 | `data/corbeille` | ce que vous avez supprimé ; videz-la vous-même |
 
-Chaque écriture est atomique et garde la version précédente en `.bak`. « Tout sauvegarder », dans Réglages, produit un seul fichier.
+Chaque écriture est atomique et garde la version précédente en `.bak`. 
+
+### Copies de sécurité
+
+Après chaque message, une copie part toute seule hors de l'application : `Documents\Chat IA` sur le PC, `Téléchargements/Chat IA` sur Android. Les 7 derniers jours sont gardés. Au-delà de 5 Mo d'images, celles-ci vont dans une copie complète faite une fois par jour. « Tout sauvegarder », dans Réglages, refait la copie complète tout de suite, au même endroit. Pour récupérer une copie : Réglages, Sauvegarde, Importer.
 
 ## Créer les .exe
 

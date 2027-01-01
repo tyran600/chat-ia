@@ -47,6 +47,7 @@ function servir() {
   const store = require('./lib/store');
   const synchro = require('./lib/synchro');
   const maj = require('./lib/maj');
+  const { creerSauvegarde, lieuPC } = require('./lib/sauvegarde');
   const { creerAPI } = require('./lib/routes');
   const { typeImage } = require('./lib/api');
   const { qrSVG } = require('./lib/qr');
@@ -118,7 +119,7 @@ function servir() {
         const id = /^([a-f0-9]{12})\.json$/.exec(f || '')?.[1];
         if (!id) return;
         clearTimeout(attente.get(id));
-        attente.set(id, setTimeout(() => { attente.delete(id); diffuser({ type, id }); }, 150));
+        attente.set(id, setTimeout(() => { attente.delete(id); diffuser({ type, id }); sauvegarde.programmer(); }, 150));
       }).on('error', () => {});
     }
   }
@@ -139,6 +140,7 @@ function servir() {
   }
 
   // Routes propres au PC : accès du téléphone, synchronisation, arrêt.
+  const sauvegarde = creerSauvegarde(lieuPC());
   const ROUTES_PC = [
     // Réservé à ce PC : accès du téléphone et arrêt.
     ['GET', '/api/telephone', () => etatTelephone(), { local: true }],
@@ -155,7 +157,12 @@ function servir() {
       if (r.installe) setTimeout(() => process.exit(75), 300); // le gardien relance la nouvelle version
       return r;
     }, { local: true }],
-    ['POST', '/api/quitter', () => { setTimeout(() => process.exit(0), 200); }, { local: true }],
+    ['POST', '/api/ouvrir-sauvegardes', () => {
+      const d = sauvegarde.etat().dossier;
+      fs.mkdirSync(d, { recursive: true });
+      if (process.platform === 'win32') spawn('explorer.exe', [d], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref();
+    }, { local: true }],
+    ['POST', '/api/quitter', async () => { await sauvegarde.finir(); setTimeout(() => process.exit(0), 200); }, { local: true }],
 
     // Synchronisation de l'application Android.
     ['GET', '/api/jeton', () => ({ jeton: store.chargerConfig().jeton, apk: fs.existsSync(path.join(store.RACINE, 'ChatIA.apk')) })],
@@ -191,7 +198,7 @@ function servir() {
     };
   }
 
-  const api = creerAPI({ diffuser, avis: () => avisDemarrage, routes: ROUTES_PC });
+  const api = creerAPI({ diffuser, sauvegarde, avis: () => avisDemarrage, routes: ROUTES_PC });
 
   /* ---------- Requêtes ---------- */
 
