@@ -1,5 +1,6 @@
 # Publie une version quand lib/version.js change sur main.
 # Secrets nécessaires : CHATIA_KEYSTORE (clé de signature en base64) et CHATIA_MOTDEPASSE.
+# Sans eux, rien n'est publié : la version se publie alors à la main (voir README.md).
 name: Publier
 on:
   push:
@@ -11,20 +12,27 @@ permissions:
 jobs:
   publier:
     runs-on: ubuntu-24.04
+    env:
+      PRET: ${{ secrets.CHATIA_KEYSTORE != '' && secrets.CHATIA_MOTDEPASSE != '' }}
     steps:
+      - if: env.PRET != 'true'
+        run: echo "::notice::Secrets de signature absents, publication à la main."
       - uses: actions/checkout@v4
+        if: env.PRET == 'true'
       - name: Outils Android
+        if: env.PRET == 'true'
         run: sudo apt-get update -q && sudo apt-get install -y -q aapt apksigner zipalign dalvik-exchange android-sdk-platform-23 libandroid-23-java openjdk-21-jdk-headless
       - name: Application Android
+        if: env.PRET == 'true'
         env:
           CHATIA_KEYSTORE: ${{ secrets.CHATIA_KEYSTORE }}
           CHATIA_MOTDEPASSE: ${{ secrets.CHATIA_MOTDEPASSE }}
         run: |
-          test -n "$CHATIA_KEYSTORE" || { echo "::error::Le secret CHATIA_KEYSTORE manque."; exit 1; }
           echo "$CHATIA_KEYSTORE" | base64 -d > android/chatia.keystore
           export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64 PATH=/usr/lib/jvm/java-21-openjdk-amd64/bin:$PATH
           sh android/construire.sh
       - name: Publication
+        if: env.PRET == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

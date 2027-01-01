@@ -85,6 +85,7 @@ Une version `.exe` ne se met pas à jour toute seule. Laissez les `.exe` à côt
 ## Publier une version
 
 1. Modifiez le code, augmentez `CODE` et `VERSION` dans `lib/version.js`, écrivez les nouveautés dans `NOUVEAUTES.md`.
-2. Envoyez sur `main` : GitHub construit l'application Android et publie la version.
+2. Construisez et préparez : `sh android/construire.sh` puis `node outils/publier.js`.
+3. Envoyez sur `main`, puis publiez : `gh release create v<version> dist/* --latest --notes-file NOUVEAUTES.md`.
 
-La clé de signature Android n'est pas dans le dépôt. Elle est dans les secrets `CHATIA_KEYSTORE` et `CHATIA_MOTDEPASSE`. N'ajoutez jamais `config.json`, `data` ou une clé au dépôt.
+La clé de signature Android n'est pas dans le dépôt. Il faut `android/chatia.keystore` et `android/chatia.motdepasse`, à garder en lieu sûr. Si vous les ajoutez aux secrets du dépôt (`CHATIA_KEYSTORE` en base64, `CHATIA_MOTDEPASSE`), GitHub fait les étapes 2 et 3 tout seul. N'ajoutez jamais `config.json`, `data` ou une clé au dépôt.
