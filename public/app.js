@@ -792,6 +792,25 @@ const STYLES = { realiste: 'Réaliste', manga: 'Manga', peinture: 'Peinture fant
 const choixStyle = () => h('select', { onchange: essayer(async (e) => { E.config = await api('PATCH', '/config', { image: { style: e.target.value } }); }) },
   Object.entries(STYLES).map(([k, n]) => h('option', { value: k, selected: k === E.config.image.style }, n)));
 
+// Options de style à cocher, avec aperçu de ce qui sera ajouté à chaque image.
+function choisirOptions() {
+  const c = E.config;
+  const apercu = h('p', { class: 'petit', role: 'status', style: 'margin:8px 0 16px' });
+  const maj = async (image) => { E.config = await api('PATCH', '/config', { image }); montrer(); };
+  const montrer = () => {
+    const i = E.config.image;
+    const coches = Object.values(c.catalogue).flatMap((g) => Object.entries(g).filter(([k]) => i.options.includes(k)).map(([, v]) => v));
+    apercu.textContent = `Ajouté à chaque image : ${[c.styleImages[i.style], ...coches, i.libre.trim()].filter(Boolean).join(', ')}`;
+  };
+  const cases = Object.entries(c.catalogue).map(([groupe, g]) => h('fieldset', { class: 'options' }, h('legend', {}, groupe),
+    Object.keys(g).map((k) => h('label', {}, h('input', { type: 'checkbox', value: k, checked: c.image.options.includes(k), onchange: essayer(() => maj({ options: [...zone.querySelectorAll('input:checked')].map((x) => x.value) })) }), k))));
+  const zone = h('div', {}, cases);
+  const libre = lier(h('input', { value: c.image.libre, placeholder: 'watercolor, soft colors' }), (v) => maj({ libre: v }));
+  montrer();
+  return h('div', {}, zone, champ('Style libre, en anglais de préférence', libre), apercu,
+    btn('Tout décocher', essayer(async () => { zone.querySelectorAll('input').forEach((x) => { x.checked = false; }); await maj({ options: [] }); })));
+}
+
 function demanderImage(saisie) {
   if (V.occupe || V.ailleurs) return avis('Attendez la fin de la réponse.');
   const moi = V;
@@ -817,6 +836,7 @@ function demanderImage(saisie) {
   };
   const d = fenetre('Créer une image', h('div', {},
     champ('Style', choixStyle()),
+    h('details', { class: 'plus' }, h('summary', {}, 'Options de style'), choisirOptions()),
     h('div', { class: 'rang', style: 'margin-bottom:24px' },
       moi.chat.msgs.length > 0 && btn('Illustrer la scène', () => lancer('scene'), 'fort'),
       btn('Créer le décor de fond', () => lancer('decor')),
@@ -1038,8 +1058,8 @@ const SERVICES = {
   custom: { nom: 'Autre adresse', note: 'Par exemple Ollama sur ce PC, ou tout service compatible OpenAI.' },
 };
 const SERVICES_IMAGE = {
-  pollinations: { nom: 'Pollinations, gratuit, une image toutes les 45 s', image: { url: 'https://image.pollinations.ai/prompt/{prompt}?width=768&height=768&nologo=true&seed={hasard}', model: '' } },
-  venice: { nom: 'Venice, environ 1 centime par image', image: { url: 'https://api.venice.ai/api/v1/images/generations', model: 'z-image-turbo' } },
+  pollinations: { nom: 'Pollinations, gratuit, une image toutes les 45 s', image: { url: 'https://image.pollinations.ai/prompt/{prompt}?width={largeur}&height={hauteur}&seed={hasard}&model=flux&nologo=true', model: '' } },
+  venice: { nom: 'Venice, environ 1 centime par image', image: { url: 'https://api.venice.ai/api/v1/image/generate', model: 'venice-sd35' } },
 };
 const THEMES = { velours: 'Velours', nuit: 'Nuit noire', foret: 'Forêt', jour: 'Jour' };
 const TAILLES = { 16: 'Petite', 18: 'Normale', 21: 'Grande', 25: 'Très grande' };
@@ -1129,9 +1149,16 @@ function vueReglages() {
 
     h('section', { class: 'bloc' }, h('h2', {}, 'Images'), h('p', { class: 'doux' }, 'Le service choisi applique ses propres règles de contenu.'),
       champ('Style', choixStyle()),
+      h('details', { class: 'plus' }, h('summary', {}, 'Options de style'), choisirOptions()),
+      h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: c.image.auto, onchange: essayer((e) => maj({ image: { auto: e.target.checked } })) }), 'Illustrer automatiquement après chaque réponse'),
+      h('div', { class: 'grille', style: 'margin-top:12px' }, [['largeur', 'Largeur'], ['hauteur', 'Hauteur']].map(([k, n]) => {
+        const i = h('input', { type: 'number', min: 256, max: 1280, step: 8, value: c.image[k] });
+        return champ(`${n} (256 à 1280)`, lier(i, (v) => (v >= 256 && v <= 1280 ? maj({ image: { [k]: Number(v) } }) : avis(`${n} : entre 256 et 1280.`))));
+      })),
+      champ('À éviter dans l’image', lier(h('textarea', { rows: 2, value: c.image.negatif }), (negatif) => maj({ image: { negatif } })), 'Pris en compte par Venice. Pollinations l’ignore.'),
       champ('Service', h('select', { onchange: essayer(async (e) => { if (!SERVICES_IMAGE[e.target.value]) return; await maj({ image: SERVICES_IMAGE[e.target.value].image }); vueReglages(); }) },
         Object.entries(SERVICES_IMAGE).map(([k, x]) => h('option', { value: k, selected: x.image.url === c.image.url && x.image.model === c.image.model }, x.nom)), h('option', { value: '', selected: !Object.values(SERVICES_IMAGE).some((x) => x.image.url === c.image.url && x.image.model === c.image.model) }, 'Autre adresse'))),
-      champ('Adresse', lier(h('input', { value: c.image.url, spellcheck: 'false' }), (url) => maj({ image: { url } })), 'Soit une adresse contenant {prompt}, soit un point d’accès finissant par /images/generations.'),
+      champ('Adresse', lier(h('input', { value: c.image.url, spellcheck: 'false' }), (url) => maj({ image: { url } })), 'Une adresse contenant {prompt}, ou finissant par /image/generate (Venice) ou /images/generations.'),
       champ('Modèle', lier(h('input', { value: c.image.model, spellcheck: 'false' }), (model) => maj({ image: { model } }))),
       champ('Clé', lier(h('input', { type: 'password', autocomplete: 'off', placeholder: c.image.aCle ? 'Clé enregistrée' : 'Facultative' }), (key) => maj({ image: { key } })), 'Inutile si vous avez déjà enregistré la clé du même service plus haut.')),
 

@@ -208,3 +208,12 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 var(--outi
 .scene.avec-decor { background: linear-gradient(color-mix(in srgb, var(--fond) 80%, transparent), color-mix(in srgb, var(--fond) 88%, transparent)), var(--decor) center / cover; }
 .ecoute { font: 600 30px/1.15 var(--affiche); min-height: 70px; }
 .entendu { font: 20px/1.5 var(--lecture); min-height: 90px; color: var(--doux); }
+
+/* Options de style des images */
+.plus { margin-bottom: 16px; }
+.plus summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.options { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; padding: 0; border: 0; }
+.options legend { padding: 0 0 6px; font-weight: 600; }
+.options label { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 12px; border: 1px solid var(--trait); border-radius: 20px; cursor: pointer; }
+.options label:has(:checked) { background: var(--relief); border-color: var(--accent); }
+.options input { accent-color: var(--accent); }

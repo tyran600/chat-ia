@@ -1,15 +1,18 @@
 {
-  "version": "4.1",
-  "code": 5,
+  "version": "4.2",
+  "code": 6,
   "notes": [
-    "Bouton « Mettre à jour » sur le PC et dans l'application Android"
+    "Images : taille, éléments à éviter, style libre et options à cocher, avec aperçu",
+    "Illustration automatique après chaque réponse, si vous la cochez",
+    "Images Venice : accès direct, meilleur réglage de qualité",
+    "Si l'IA n'arrive pas à décrire la scène, l'image est faite quand même"
   ],
   "programme": {
-    "fichier": "programme-4.1.json",
-    "sha256": "714aa8c91c4772724f18ccffd82486fe46afa81596583296e983a3fb982d54cc"
+    "fichier": "programme-4.2.json",
+    "sha256": "646faf7482b977481a352f00c7ef3d89f5617f274ac6b619eaab65456d853402"
   },
   "apk": {
-    "fichier": "ChatIA-4.1.apk",
-    "sha256": "adc5a473f34af1eed6179e3d82d42f9cc43cb83a653daa1d5665fed5cb0fe7d7"
+    "fichier": "ChatIA-4.2.apk",
+    "sha256": "0955548a1e7c8e400a6caaf08f68ce00f31c47c423aa732d3ac988da5d232360"
   }
 }

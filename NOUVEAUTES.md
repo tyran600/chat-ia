@@ -1,1 +1,4 @@
-- Bouton « Mettre à jour » sur le PC et dans l'application Android
+- Images : taille, éléments à éviter, style libre et options à cocher, avec aperçu
+- Illustration automatique après chaque réponse, si vous la cochez
+- Images Venice : accès direct, meilleur réglage de qualité
+- Si l'IA n'arrive pas à décrire la scène, l'image est faite quand même

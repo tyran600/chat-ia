@@ -340,7 +340,7 @@ public class MainActivity extends Activity {
                         c = (HttpURLConnection) u.openConnection();
                         requetes.put(id, c);
                         c.setConnectTimeout(delai);
-                        c.setReadTimeout(95000);
+                        c.setReadTimeout(155000); // les images peuvent prendre 150 s
                         c.setRequestMethod(methode);
                         c.setUseCaches(false);
                         JSONObject e = new JSONObject(entetes);
