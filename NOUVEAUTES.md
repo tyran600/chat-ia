@@ -1,3 +1,3 @@
-- Expressions : le visage du personnage change selon son humeur
-- Dans sa fiche, « Créer les expressions » fait cinq visages à partir de son apparence
-- Son visage du moment s'affiche en haut de la discussion ; touchez-le pour l'agrandir
+- Session libre : écrivez entre *astérisques* ce que vous êtes et ce que vous voulez, l'IA crée le monde
+- Pendant la partie, une phrase entre *astérisques* change le monde tout de suite
+- Vos demandes durables (« je suis », « je veux que », « pas de ») sont gardées en mémoire

@@ -55,6 +55,8 @@ Le personnage connaît l'heure et le temps passé depuis votre dernier échange.
 
 Expressions : dans la fiche, « Créer les expressions » fait cinq visages (content, triste, fâché, troublé, surpris). L'IA indique celui qui convient à chaque réplique.
 
+Session libre : écrivez entre `*astérisques*` ce que vous êtes, voulez ou refusez ; l'IA crée le monde, ses lieux et ses habitants. Pendant la partie, ce que vous écrivez entre astérisques change le monde aussitôt.
+
 Sur Android : notification quand une réponse arrive en arrière-plan, et verrouillage par l'empreinte ou le code du téléphone (Réglages, Apparence).
 
 ## Fichiers

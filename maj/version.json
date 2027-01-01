@@ -1,17 +1,17 @@
 {
-  "version": "5.3",
-  "code": 12,
+  "version": "5.4",
+  "code": 13,
   "notes": [
-    "Expressions : le visage du personnage change selon son humeur",
-    "Dans sa fiche, « Créer les expressions » fait cinq visages à partir de son apparence",
-    "Son visage du moment s'affiche en haut de la discussion ; touchez-le pour l'agrandir"
+    "Session libre : écrivez entre *astérisques* ce que vous êtes et ce que vous voulez, l'IA crée le monde",
+    "Pendant la partie, une phrase entre *astérisques* change le monde tout de suite",
+    "Vos demandes durables (« je suis », « je veux que », « pas de ») sont gardées en mémoire"
   ],
   "programme": {
-    "fichier": "programme-5.3.json",
-    "sha256": "6fef1cf344d7e420152e665c219c309158747b675fa0d5e19b3baa024eaae6ac"
+    "fichier": "programme-5.4.json",
+    "sha256": "cb794abf3822052e1ca6460696876e5edf86d7b450dbcd2f8d73502fa8d2283d"
   },
   "apk": {
-    "fichier": "ChatIA-5.3.apk",
-    "sha256": "645433980868a03cadb9e8c065b921f790b35d9503811666afe298870db13d54"
+    "fichier": "ChatIA-5.4.apk",
+    "sha256": "8e4430c9f5311779e4924550f878920303f9d65b527dad708b9e86de40f08d14"
   }
 }

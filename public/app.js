@@ -278,6 +278,7 @@ function vueAccueil() {
         btnIcone('poubelle', `Supprimer ${p.name}`, () => effacerPerso(p, vueAccueil), 'jeter'))),
       h('button', { type: 'button', class: 'affiche plus', onclick: nouveauPerso }, ic('plus'), 'Créer un personnage')),
     h('div', { class: 'rang bloc' },
+      h('a', { class: 'btn fort', href: '#/libre' }, 'Session libre'),
       prefs.lire('aventures', false) && btn('Nouvelle aventure', nouvelleAventure),
       E.persos.length > 1 && btn('Scène à plusieurs', composerScene),
       E.persos.length < 2 && btn('Ajouter trois exemples', essayer(async () => {
@@ -304,6 +305,47 @@ function effacerPerso(p, apres) {
       avis(`${p.name} est supprimé.`);
       apres();
     }), 'danger', 'poubelle')]);
+}
+
+// Session libre : l'utilisateur écrit ses envies entre astérisques, l'IA crée le monde.
+function vueLibre() {
+  const t = h('textarea', { rows: 9, value: prefs.lire('brouillon.libre', ''), 'aria-label': 'Ce que vous êtes et ce que vous voulez',
+    placeholder: '*Je suis un ancien pilote qui a tout perdu.*\n*Je veux une ville sous la pluie, où tout le monde se connaît.*\n*Je ne veux pas de magie.*' });
+  t.addEventListener('input', () => prefs.ecrire('brouillon.libre', t.value));
+  const note = h('p', { role: 'status', style: 'margin-top:12px' });
+  const AMORCES = ['Je suis ', 'Je m’appelle ', 'Je veux ', 'Je ne veux pas ', 'L’ambiance est ', 'Je rencontre '];
+  let enCours = false;
+  const go = btn('Créer mon monde', async () => {
+    if (enCours) { await essayer(() => api('POST', '/mondes/arreter'))(); return; }
+    if (!t.value.trim()) { note.textContent = 'Écrivez au moins une phrase, par exemple qui vous êtes.'; t.focus(); return; }
+    enCours = true;
+    go.textContent = 'Arrêter';
+    let r = null;
+    try {
+      await apiFlux('/mondes', { texte: t.value }, (e) => {
+        if (e.type === 'etape') note.textContent = e.texte;
+        if (e.type === 'attente') note.textContent = `Le service demande de patienter : nouvel essai dans ${e.s} s.`;
+        if (e.type === 'fin') r = e;
+      });
+    } catch (e) { note.textContent = `${e.message} Votre texte est gardé.`; }
+    enCours = false;
+    go.textContent = 'Créer mon monde';
+    if (!r) return;
+    prefs.ecrire('brouillon.libre', '');
+    if (location.hash === '#/libre') ouvrirEtLancer(r.chat);
+    else avis('Votre monde est prêt.', { nom: 'Y entrer', faire: () => ouvrirEtLancer(r.chat) });
+  }, 'fort');
+  afficher(h('main', { class: 'page etroite' },
+    h('div', { class: 'tete' }, h('a', { class: 'btn nu carre', href: '#/', 'aria-label': 'Retour', title: 'Retour' }, ic('retour')), h('h1', {}, 'Session libre')),
+    h('p', { class: 'doux', style: 'margin-bottom:16px' }, 'Écrivez entre *astérisques* ce que vous êtes, ce que vous voulez et ce que vous refusez. L’IA invente le reste : les lieux, les habitants, et la situation de départ.'),
+    h('div', { class: 'rang', style: 'margin-bottom:10px' }, AMORCES.map((a) => btn(`${a.trim()}…`, () => {
+      const avant = t.value.replace(/\s+$/, '');
+      t.value = `${avant}${avant ? '\n' : ''}*${a}*`;
+      t.focus();
+      t.setSelectionRange(t.value.length - 1, t.value.length - 1); // le curseur attend avant l'astérisque final
+      t.dispatchEvent(new Event('input'));
+    }, 'amorce'))),
+    t, h('div', { class: 'rang', style: 'margin-top:14px' }, go), note));
 }
 
 // Un clic sur une affiche : reprendre la dernière conversation, en ouvrir une autre, ou modifier la fiche.
@@ -779,7 +821,15 @@ function dessinerPied() {
     h('div', { class: 'propositions' }),
     ...(qui ? [qui] : []),
     h('form', { class: 'saisie', onsubmit: (e) => { e.preventDefault(); if (V.occupe || V.ailleurs) arreter(); else { arreterDictee?.(); envoyer(); } } },
-      btnIcone('image', 'Créer une image', () => demanderImage(saisie), ''), micro, saisie,
+      btnIcone('image', 'Créer une image', () => demanderImage(saisie), ''), micro,
+      presents.some((p) => p.libre) && h('button', { type: 'button', class: 'btn carre etoiles', title: 'Écrire entre astérisques : ce que vous faites, êtes ou voulez', 'aria-label': 'Écrire entre astérisques', onmousedown: (e) => e.preventDefault(), onclick: () => {
+        const [a, b] = [saisie.selectionStart, saisie.selectionEnd];
+        saisie.setRangeText(`*${saisie.value.slice(a, b)}*`, a, b, 'end');
+        saisie.focus();
+        if (a === b) saisie.setSelectionRange(a + 1, a + 1);
+        saisie.oninput();
+      } }, '*'),
+      saisie,
       h('button', { class: 'btn fort carre', title: pris ? 'Arrêter' : 'Envoyer', 'aria-label': pris ? 'Arrêter' : 'Envoyer' }, ic(pris ? 'stop' : 'envoyer'))));
   ajuster();
   dessinerPropositions();
@@ -1087,8 +1137,9 @@ function vueFiche(id) {
         h('section', { class: 'bloc' },
           champ('Nom', lier(h('input', { value: p.name }), async (name) => { await enregistrer({ name }); montrerAffiche(); })),
           champ('Description', lier(h('textarea', { rows: 6, value: p.desc, placeholder: 'Âge, caractère, façon de parler, ce qu’il veut, ce qu’il cache' }), async (desc) => { await enregistrer({ desc }); montrerAffiche(); }), 'Toujours présente à l’esprit du personnage. Commencez par l’essentiel de son caractère : les premières lignes lui sont répétées à chaque réplique.'),
-          champ('Apparence', lier(h('textarea', { rows: 2, value: p.apparence, placeholder: 'Femme de 58 ans, cheveux gris courts, ciré jaune' }), (apparence) => enregistrer({ apparence })), 'Reprise dans chaque image, pour qu’il reste reconnaissable.'),
-          sectionExpressions(id, montrerAffiche),
+          p.libre && champ('Qui vous êtes dans ce monde', lier(h('textarea', { rows: 2, value: p.moi.desc }), (desc) => enregistrer({ moi: { ...persoDe(id).moi, desc } }))),
+          !p.narrateur && champ('Apparence', lier(h('textarea', { rows: 2, value: p.apparence, placeholder: 'Femme de 58 ans, cheveux gris courts, ciré jaune' }), (apparence) => enregistrer({ apparence })), 'Reprise dans chaque image, pour qu’il reste reconnaissable.'),
+          !p.narrateur && sectionExpressions(id, montrerAffiche),
           champ('Première réplique', lier(h('textarea', { rows: 3, value: p.accueil, placeholder: '*Il ouvre la porte.* Vous voilà enfin.' }), (accueil) => enregistrer({ accueil })), 'Sert si vous choisissez « Première réplique de la fiche » dans Réglages. {{user}} est remplacé par votre nom. Les actions entre *astérisques* s’affichent en italique.')),
         h('section', { class: 'bloc' }, h('h2', {}, 'Univers'), h('p', { class: 'doux' }, 'Lieux, objets, secrets. Chaque entrée est rappelée tout le temps, ou seulement quand la conversation en parle.'), listeUnivers(id)),
         h('section', { class: 'bloc' }, h('h2', {}, 'Souvenirs'), h('p', { class: 'doux' }, 'Ce que le personnage retient d’une conversation à l’autre.'), listeFaits(p)),
@@ -1484,6 +1535,7 @@ async function naviguer() {
     else if (page === 'reglages') vueReglages();
     else if (page === 'discussions') vueDiscussions();
     else if (page === 'images') await vueImages();
+    else if (page === 'libre') vueLibre();
     else vueAccueil();
   } catch (e) {
     afficher(h('main', { class: 'page' }, h('h1', {}, 'Impossible d’ouvrir cette page'), h('p', { style: 'margin:12px 0 20px' }, e.message),
