@@ -289,3 +289,17 @@ h1 { font-weight: 500; letter-spacing: -.01em; }
 @keyframes arriver-moi { from { opacity: 0; transform: translateX(14px); } }
 .scene.avec-decor .barre, .scene.avec-decor .pied { background: color-mix(in srgb, var(--fond) 94%, transparent); }
 .scene.avec-decor .replique .nom { text-shadow: 0 0 4px var(--fond), 0 0 4px var(--fond), 0 0 8px var(--fond); }
+
+/* Expressions */
+.visage button { display: block; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; animation: paraitre .35s ease-out; }
+.visage .vignette { display: grid; width: 46px; height: 46px; font-size: 23px; }
+@keyframes paraitre { from { opacity: 0; transform: scale(.85); } }
+[data-presentation="bulles"] .replique > .portrait { width: 46px; height: 46px; }
+[data-presentation="bulles"] .replique { grid-template-columns: 46px minmax(0, 1fr); }
+[data-presentation="bulles"] .replique.moi { grid-template-columns: minmax(0, 1fr); }
+.expressions { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.expressions > div { position: relative; text-align: center; font-size: 13px; }
+.case-visage { display: grid; place-items: center; width: 100%; aspect-ratio: 1; padding: 0; overflow: hidden; border: 1px dashed var(--trait); border-radius: 12px; background: var(--surface); cursor: pointer; }
+.case-visage:has(img) { border: 0; }
+.case-visage img { width: 100%; height: 100%; object-fit: cover; }
+.expressions .btn { position: absolute; top: 4px; right: 4px; width: 32px; min-height: 32px; background: rgb(20 10 16 / .72); color: #fff; }

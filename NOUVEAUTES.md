@@ -1,4 +1,3 @@
-- Nouveau style sombre et élégant (les anciens thèmes restent dans Réglages)
-- Menu en bas : Personnages, Discussions, Images, Réglages
-- Fond de discussion au choix, ou votre propre photo
-- Animations douces et vibration légère à l'arrivée d'une réponse
+- Expressions : le visage du personnage change selon son humeur
+- Dans sa fiche, « Créer les expressions » fait cinq visages à partir de son apparence
+- Son visage du moment s'affiche en haut de la discussion ; touchez-le pour l'agrandir

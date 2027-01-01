@@ -184,7 +184,9 @@ const EXEMPLES = [
 /* ---------- Éléments communs ---------- */
 
 const initiale = (p, classe) => h('span', { class: `initiale ${classe}`, c: p?.couleur || '#999', 'aria-hidden': 'true' }, (p?.name || '?')[0].toUpperCase());
-const portrait = (p, classe) => (p?.avatar ? h('img', { class: classe, c: p.couleur, src: `/images/${p.avatar}`, alt: '', loading: 'lazy' }) : initiale(p, classe));
+// Image d'un personnage, avec son expression si elle existe.
+const imageDe = (p, visage) => p?.expressions?.[visage] || p?.avatar || '';
+const portrait = (p, classe, visage) => (imageDe(p, visage) ? h('img', { class: classe, c: p.couleur, src: `/images/${imageDe(p, visage)}`, alt: '', loading: 'lazy' }) : initiale(p, classe));
 
 function affiche(p, onclick) {
   return h('button', { type: 'button', class: 'affiche', c: p.couleur, onclick },
@@ -462,7 +464,7 @@ function bulle(m) {
   const corps = h('div', { class: 'corps' }, formater(m.content));
   const n = m.variantes?.length || 1;
   const el = h('article', { class: `replique ${m.role === 'user' ? 'moi' : ''} ${derniere ? 'derniere' : ''}`, 'data-id': m.id, c: p?.couleur },
-    m.role === 'assistant' && portrait(p, 'portrait'),
+    m.role === 'assistant' && portrait(p, 'portrait', m.visage),
     h('div', {},
       h('div', { class: 'nom' }, m.role === 'user' ? E.config.moi.nom || 'Vous' : p?.name || 'Personnage supprimé', m.humeur && h('span', { class: 'humeur' }, m.humeur)),
       corps,
@@ -567,6 +569,7 @@ async function recharger() {
   dessinerDecor();
   const st = document.querySelector('.barre .txt .petit');
   if (st) st.textContent = sousTitre();
+  dessinerVisage();
   moi.ailleurs = c.occupe;
   if (change && !document.querySelector('.fil .edition')) { dessinerFil(); suivreBas(); }
   if (ailleurs !== c.occupe) dessinerPied();
@@ -595,6 +598,7 @@ const vueChat = async (id, cible) => {
     h('main', { class: 'scene' },
       h('header', { class: 'barre' },
         h('a', { class: 'btn nu carre', href: '#/discussions', title: 'Discussions', 'aria-label': 'Retour aux discussions' }, ic('retour')),
+        h('div', { class: 'visage' }),
         h('div', { class: 'txt' }, h('h3', {}, info?.titre || 'Conversation'), h('span', { class: 'doux petit' }, sousTitre())),
         Voix.dictee && Voix.lecture && btnIcone('casque', 'Conversation mains libres', mainsLibres),
         Voix.lecture && autoLecture,
@@ -604,12 +608,30 @@ const vueChat = async (id, cible) => {
       h('footer', { class: 'pied' })));
   dessinerFil();
   dessinerPied();
+  dessinerVisage();
   colorer();
   dessinerDecor();
   dessinerCoulisses();
   const el = cible && elementDe(cible);
   if (el) { el.classList.add('visee'); el.scrollIntoView({ block: 'center' }); } else suivreBas(true);
 };
+
+// En haut : le visage de celui qui a parlé en dernier, avec son expression. Un toucher l'agrandit.
+function dessinerVisage() {
+  const zone = document.querySelector('.visage');
+  if (!zone) return;
+  const m = V.chat.msgs.findLast((x) => x.role === 'assistant' && x.content && persoDe(x.perso));
+  const p = persoDe(m?.perso) || V.chat.persos.map(persoDe).find(Boolean);
+  if (!p) return;
+  const cle = `${p.id}${imageDe(p, m?.visage)}`;
+  if (zone.dataset.cle === cle) return; // pas de changement : pas d'animation
+  zone.dataset.cle = cle;
+  const image = imageDe(p, m?.visage);
+  zone.replaceChildren(h('button', { type: 'button', title: m?.humeur ? `${p.name}, ${m.humeur}` : p.name, onclick: () => {
+    if (!image) { location.hash = `#/perso/${p.id}`; return; }
+    const d = fenetre(m?.humeur ? `${p.name}, ${m.humeur}` : p.name, h('img', { class: 'grande', src: `/images/${image}`, alt: p.name }), [btn('Fermer', () => d.close())]);
+  } }, portrait(p, 'vignette', m?.visage)));
+}
 
 // Sous le titre : les présents, avec leur humeur et leur lien avec vous.
 function sousTitre() {
@@ -1066,6 +1088,7 @@ function vueFiche(id) {
           champ('Nom', lier(h('input', { value: p.name }), async (name) => { await enregistrer({ name }); montrerAffiche(); })),
           champ('Description', lier(h('textarea', { rows: 6, value: p.desc, placeholder: 'Âge, caractère, façon de parler, ce qu’il veut, ce qu’il cache' }), async (desc) => { await enregistrer({ desc }); montrerAffiche(); }), 'Toujours présente à l’esprit du personnage. Commencez par l’essentiel de son caractère : les premières lignes lui sont répétées à chaque réplique.'),
           champ('Apparence', lier(h('textarea', { rows: 2, value: p.apparence, placeholder: 'Femme de 58 ans, cheveux gris courts, ciré jaune' }), (apparence) => enregistrer({ apparence })), 'Reprise dans chaque image, pour qu’il reste reconnaissable.'),
+          sectionExpressions(id, montrerAffiche),
           champ('Première réplique', lier(h('textarea', { rows: 3, value: p.accueil, placeholder: '*Il ouvre la porte.* Vous voilà enfin.' }), (accueil) => enregistrer({ accueil })), 'Sert si vous choisissez « Première réplique de la fiche » dans Réglages. {{user}} est remplacé par votre nom. Les actions entre *astérisques* s’affichent en italique.')),
         h('section', { class: 'bloc' }, h('h2', {}, 'Univers'), h('p', { class: 'doux' }, 'Lieux, objets, secrets. Chaque entrée est rappelée tout le temps, ou seulement quand la conversation en parle.'), listeUnivers(id)),
         h('section', { class: 'bloc' }, h('h2', {}, 'Souvenirs'), h('p', { class: 'doux' }, 'Ce que le personnage retient d’une conversation à l’autre.'), listeFaits(p)),
@@ -1109,6 +1132,47 @@ async function reduireImage(f, max = 900) {
   const c = h('canvas', { width: Math.round(img.width * r), height: Math.round(img.height * r) });
   c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
   return new Promise((ok) => { c.toBlob(ok, 'image/webp', 0.9); });
+}
+
+// Les cinq visages d'un personnage : création en série, ou image par image.
+function sectionExpressions(id, apres) {
+  const zone = h('div', { class: 'expressions' });
+  const note = h('p', { class: 'petit', role: 'status' });
+  const dessiner = () => {
+    const p = persoDe(id);
+    zone.replaceChildren(...Object.entries(E.expressions).map(([k, nom]) => h('div', {},
+      h('button', { type: 'button', class: 'case-visage', title: `Choisir une image : ${nom}`, onclick: () => choisirPhoto(`/persos/${id}/expression/${k}`, (x) => { remplacerPerso(x); dessiner(); }) },
+        p.expressions[k] ? h('img', { src: `/images/${p.expressions[k]}`, alt: nom }) : ic('plus')),
+      h('span', {}, nom),
+      p.expressions[k] && btnIcone('croix', `Retirer : ${nom}`, essayer(async () => { const reste = { ...persoDe(id).expressions }; delete reste[k]; await modifierPerso(id, { expressions: reste }); dessiner(); })))));
+  };
+  const refaire = h('input', { type: 'checkbox' });
+  let enCours = false;
+  const go = btn('Créer les expressions', async () => {
+    if (enCours) { await essayer(() => api('POST', `/persos/${id}/arreter`))(); return; }
+    toutEnregistrer();
+    enCours = true;
+    go.textContent = 'Arrêter';
+    let etape = '';
+    try {
+      const gratuit = /pollinations/.test(E.config.image.url) && !E.config.image.aCle;
+      note.textContent = 'Préparation…';
+      await new Promise((ok) => setTimeout(ok, 300)); // laisse s'enregistrer une apparence tout juste saisie
+      await apiFlux(`/persos/${id}/expressions`, { refaire: refaire.checked }, (e) => {
+        if (e.type === 'etape') { etape = `${e.nom} (${e.n} sur ${e.total})`; note.textContent = `${etape} en cours…${gratuit ? ' Comptez environ 45 secondes par image.' : ''}`; }
+        if (e.type === 'attente') note.textContent = `${etape} : le service demande de patienter ${e.s} s.`;
+        if (e.type === 'visage') { const p = persoDe(id); if (!p) return; if (e.cle) p.expressions[e.cle] = e.image; else p.avatar = e.image; dessiner(); apres(); }
+        if (e.type === 'fin') note.textContent = e.total ? 'Ses expressions sont prêtes.' : 'Toutes les expressions existent déjà. Cochez la case pour les refaire.';
+      });
+    } catch (e) { note.textContent = `${e.message.replace(/[.]?$/, ".")} Ce qui est déjà fait est gardé.`; }
+    enCours = false;
+    go.textContent = 'Créer les expressions';
+  });
+  dessiner();
+  return h('div', { class: 'champ' }, h('span', {}, 'Expressions'), zone,
+    h('label', { class: 'case petit' }, refaire, 'Tout refaire, y compris le portrait normal, pour que les visages se ressemblent'),
+    h('div', { class: 'rang' }, go, note),
+    h('small', {}, 'Créées à partir de son apparence. Vous pouvez aussi toucher une case pour choisir votre propre image.'));
 }
 
 function creerPortrait(id, apres) {

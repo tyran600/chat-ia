@@ -53,6 +53,8 @@ Par défaut, l'IA invente une situation et parle la première. Réglages, Écrit
 
 Le personnage connaît l'heure et le temps passé depuis votre dernier échange. L'émotion et cette option se règlent au même endroit.
 
+Expressions : dans la fiche, « Créer les expressions » fait cinq visages (content, triste, fâché, troublé, surpris). L'IA indique celui qui convient à chaque réplique.
+
 Sur Android : notification quand une réponse arrive en arrière-plan, et verrouillage par l'empreinte ou le code du téléphone (Réglages, Apparence).
 
 ## Fichiers

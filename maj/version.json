@@ -1,18 +1,17 @@
 {
-  "version": "5.2",
-  "code": 11,
+  "version": "5.3",
+  "code": 12,
   "notes": [
-    "Nouveau style sombre et élégant (les anciens thèmes restent dans Réglages)",
-    "Menu en bas : Personnages, Discussions, Images, Réglages",
-    "Fond de discussion au choix, ou votre propre photo",
-    "Animations douces et vibration légère à l'arrivée d'une réponse"
+    "Expressions : le visage du personnage change selon son humeur",
+    "Dans sa fiche, « Créer les expressions » fait cinq visages à partir de son apparence",
+    "Son visage du moment s'affiche en haut de la discussion ; touchez-le pour l'agrandir"
   ],
   "programme": {
-    "fichier": "programme-5.2.json",
-    "sha256": "cae5d413621da29a8bdb5322beee13687b8364ce0b1d9393ddcc6c34ea515b30"
+    "fichier": "programme-5.3.json",
+    "sha256": "6fef1cf344d7e420152e665c219c309158747b675fa0d5e19b3baa024eaae6ac"
   },
   "apk": {
-    "fichier": "ChatIA-5.2.apk",
-    "sha256": "befdbff75a0d3197cb8c44a00fc2166ef05a94d32a3b2bb00c4cd4ec565f680a"
+    "fichier": "ChatIA-5.3.apk",
+    "sha256": "645433980868a03cadb9e8c065b921f790b35d9503811666afe298870db13d54"
   }
 }

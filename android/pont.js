@@ -212,19 +212,20 @@
       const { route, ctx } = await preparer('POST', chemin, corps);
       const reponse = /^\/chats\/([a-f0-9]{12})\/generer$/.exec(chemin);
       const executer = api.reserver(route);
-      if (!reponse) return executer(ctx, (type, d = {}) => recevoir({ type, ...structuredClone(d) }));
-      // Une réplique : l'appli reste éveillée en arrière-plan et prévient à la fin.
+      const visages = /^\/persos\/([a-f0-9]{12})\/expressions$/.exec(chemin);
+      if (!reponse && !visages) return executer(ctx, (type, d = {}) => recevoir({ type, ...structuredClone(d) }));
+      // Une réplique ou une série de visages : l'appli reste éveillée en arrière-plan et prévient à la fin.
       const prevenir = localStorage.getItem('chat-ia2.notif') !== 'false';
       let titre = 'Chat IA';
       let texte = '';
       P.occuper(prevenir);
       try {
         await executer(ctx, (type, d = {}) => {
-          if (type === 'fin' && !d.annule) { titre = store.lire('persos', d.message.perso)?.name || titre; texte = d.message.content.replace(/[*_]/g, '').slice(0, 300); }
-          if (type === 'erreur' && !d.annule) texte = `La réponse n’est pas arrivée. ${d.message}`.slice(0, 300);
+          if (type === 'fin' && visages) { titre = store.lire('persos', visages[1])?.name || titre; texte = 'Ses expressions sont prêtes.'; } else if (type === 'fin' && !d.annule) { titre = store.lire('persos', d.message.perso)?.name || titre; texte = d.message.content.replace(/[*_]/g, '').slice(0, 300); }
+          if (type === 'erreur' && !d.annule) texte = `${visages ? 'Les expressions ne sont pas terminées.' : 'La réponse n’est pas arrivée.'} ${d.message}`.slice(0, 300);
           recevoir({ type, ...structuredClone(d) });
         });
-      } finally { P.finir(titre, prevenir ? texte : '', reponse[1]); }
+      } finally { P.finir(titre, prevenir ? texte : '', reponse ? reponse[1] : ''); }
       return undefined;
     },
     lien: () => P.lien(),
