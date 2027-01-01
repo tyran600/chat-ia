@@ -1,0 +1,15 @@
+{
+  "version": "4.1",
+  "code": 5,
+  "notes": [
+    "Bouton « Mettre à jour » sur le PC et dans l'application Android"
+  ],
+  "programme": {
+    "fichier": "programme-4.1.json",
+    "sha256": "714aa8c91c4772724f18ccffd82486fe46afa81596583296e983a3fb982d54cc"
+  },
+  "apk": {
+    "fichier": "ChatIA-4.1.apk",
+    "sha256": "adc5a473f34af1eed6179e3d82d42f9cc43cb83a653daa1d5665fed5cb0fe7d7"
+  }
+}

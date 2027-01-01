@@ -6,6 +6,5 @@ exports/
 *.motdepasse
 *.exe
 # Fichiers produits
-ChatIA.apk
-dist/
+/ChatIA.apk
 android/bati/

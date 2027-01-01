@@ -439,7 +439,7 @@ public class MainActivity extends Activity {
                 @Override public void run() {
                     PackageInstaller.Session session = null;
                     try {
-                        if (!url.startsWith("https://github.com/")) throw new IOException("adresse refusée");
+                        if (!url.startsWith("https://raw.githubusercontent.com/tyran600/chat-ia/")) throw new IOException("adresse refusée");
                         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
                         c.setConnectTimeout(15000);
                         c.setReadTimeout(60000);

@@ -167,7 +167,7 @@
       const maj = require('./maj');
       const { disponible, infos, nouvelle } = await maj.chercher(true);
       if (!disponible) return { installe: false };
-      P.mettreAJour(maj.adresse('ChatIA.apk'), infos.apk.sha256); // la suite arrive par les événements « maj »
+      P.mettreAJour(maj.adresse(infos.apk.fichier), infos.apk.sha256); // la suite arrive par les événements « maj »
       return { installe: true, version: nouvelle };
     }],
   ];

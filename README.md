@@ -15,7 +15,7 @@ Sur le téléphone, Android demande une confirmation, et la première fois l'aut
 
 À l'ouverture, Chat IA demande à GitHub le numéro de la dernière version, et rien d'autre.
 
-Depuis une version antérieure à la 4.0, décompressez `Chat-IA.zip` une dernière fois par-dessus l'ancien dossier.
+Depuis une version antérieure à la 4.1, décompressez [Chat-IA.zip](maj/Chat-IA.zip) une dernière fois par-dessus l'ancien dossier.
 
 ## Ajouter une clé gratuite
 
@@ -85,7 +85,7 @@ Une version `.exe` ne se met pas à jour toute seule. Laissez les `.exe` à côt
 ## Publier une version
 
 1. Modifiez le code, augmentez `CODE` et `VERSION` dans `lib/version.js`, écrivez les nouveautés dans `NOUVEAUTES.md`.
-2. Construisez et préparez : `sh android/construire.sh` puis `node outils/publier.js`.
-3. Envoyez sur `main`, puis publiez : `gh release create v<version> dist/* --latest --notes-file NOUVEAUTES.md`.
+2. Lancez `sh android/construire.sh`, puis `node outils/publier.js` : le dossier `maj` est refait.
+3. Envoyez le tout sur `main`. Le bouton voit la nouvelle version au bout de quelques minutes.
 
-La clé de signature Android n'est pas dans le dépôt. Il faut `android/chatia.keystore` et `android/chatia.motdepasse`, à garder en lieu sûr. Si vous les ajoutez aux secrets du dépôt (`CHATIA_KEYSTORE` en base64, `CHATIA_MOTDEPASSE`), GitHub fait les étapes 2 et 3 tout seul. N'ajoutez jamais `config.json`, `data` ou une clé au dépôt.
+La clé de signature Android n'est pas dans le dépôt : il faut `android/chatia.keystore` et `android/chatia.motdepasse`, à garder en lieu sûr. N'ajoutez jamais `config.json`, `data` ou une clé au dépôt.
