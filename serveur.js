@@ -173,7 +173,7 @@ function servir() {
       if (!TYPES_SYNCHRO.includes(id) || !/^[a-f0-9]{12}$/.test(corps.id)) throw new Error('Élément refusé.');
       store.ecrire(id, corps);
     }],
-    ['DELETE', '/api/synchro/:id/:id2', ({ id, id2 }) => { if (TYPES_SYNCHRO.includes(id)) store.supprimer(id, id2); }],
+    ['DELETE', '/api/synchro/:id/:id2', ({ id, id2 }) => { if (id === 'persos') store.effacer(id, id2); else if (id === 'chats') store.supprimer(id, id2); }],
     ['POST', '/api/image/:id', ({ id, corps }) => {
       if (!typeImage(corps)) throw new Error('Image refusée.');
       store.poserImage(id, corps);

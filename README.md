@@ -54,7 +54,7 @@ L'application marche ensuite sans le PC, avec Internet pour joindre le service d
 | `config.json` | réglages et clés, en clair : ne le partagez pas |
 | `data/personnages`, `data/conversations`, `data/images` | vos données |
 | `ChatIA.apk`, `android` | l'application Android et ses sources. |
-| `data/corbeille` | ce que vous avez supprimé ; videz-la vous-même |
+| `data/corbeille` | les conversations supprimées ; « Vider la corbeille » est dans Réglages, Sauvegarde. Les personnages sont effacés définitivement |
 
 Chaque écriture est atomique et garde la version précédente en `.bak`. 
 

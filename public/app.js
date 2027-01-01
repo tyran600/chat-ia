@@ -234,7 +234,8 @@ function vueAccueil() {
     !E.config.moi.nom && E.chats.length > 0 && h('div', { class: 'bandeau' },
       h('p', { class: 'pousse' }, 'Vos personnages ne savent pas qui vous êtes. Dites-leur en deux lignes.'), h('a', { class: 'btn', href: '#/reglages' }, 'Me présenter')),
     h('div', { class: 'affiches' },
-      E.persos.map((p) => affiche(p, () => ouvrirPerso(p))),
+      E.persos.map((p) => h('div', { class: 'cadre' }, affiche(p, () => ouvrirPerso(p)),
+        btnIcone('poubelle', `Supprimer ${p.name}`, () => effacerPerso(p, vueAccueil), 'jeter'))),
       h('button', { type: 'button', class: 'affiche plus', onclick: nouveauPerso }, ic('plus'), 'Créer un personnage')),
     h('div', { class: 'rang bloc' },
       btn('Nouvelle aventure', nouvelleAventure, 'fort'),
@@ -246,6 +247,24 @@ function vueAccueil() {
       }))),
     E.chats.length > 0 && h('section', {}, h('h2', {}, 'Reprendre'), listeChats(E.chats)));
   afficher(c);
+}
+
+// Suppression définitive, après confirmation.
+function effacerPerso(p, apres) {
+  const seuls = E.chats.filter((c) => c.persos.length === 1 && c.persos[0] === p.id).length;
+  const avec = h('input', { type: 'checkbox' });
+  const d = fenetre(`Supprimer ${p.name} définitivement ?`, h('div', {},
+    h('p', {}, 'Sa fiche, son image et ses souvenirs seront effacés. Vous ne pourrez pas annuler.'),
+    seuls > 0 && h('label', { class: 'case', style: 'margin-top:12px' }, avec, seuls > 1 ? `Effacer aussi ses ${seuls} conversations` : 'Effacer aussi sa conversation'),
+    h('p', { class: 'doux petit', style: 'margin-top:12px' }, 'Les copies de sécurité déjà faites le contiennent encore jusqu’à leur remplacement.')), [
+    btn('Annuler', () => d.close()),
+    btn('Supprimer définitivement', essayer(async () => {
+      await api('DELETE', `/persos/${p.id}${avec.checked ? '?chats=1' : ''}`);
+      d.close();
+      await rafraichir();
+      avis(`${p.name} est supprimé.`);
+      apres();
+    }), 'danger', 'poubelle')]);
 }
 
 // Un clic sur une affiche : reprendre la dernière conversation, en ouvrir une autre, ou modifier la fiche.
@@ -987,10 +1006,7 @@ function vueFiche(id) {
         Voix.lecture && h('section', { class: 'bloc' }, h('h2', {}, 'Voix'), h('p', { class: 'doux' }, 'Les voix proposées dépendent de l’appareil.'),
           champ('Voix', choixVoix), h('div', { class: 'grille' }, champ('Hauteur', curseur('ton', 0.5, 1.8)), champ('Vitesse', curseur('vitesse', 0.5, 2))),
           btn('Écouter un extrait', () => Voix.lire(persoDe(id).accueil || `Bonjour, je suis ${persoDe(id).name}.`, voix), '', 'son')),
-        h('section', {}, btn('Supprimer ce personnage', async () => {
-          if (!(await confirmer(`Supprimer ${persoDe(id).name} ?`, 'Sa fiche et ses souvenirs iront dans data/corbeille. Ses conversations restent lisibles.', 'Supprimer'))) return;
-          await essayer(async () => { await api('DELETE', `/persos/${id}`); await rafraichir(); location.hash = '#/'; })();
-        }, 'danger'))))));
+        h('section', {}, btn('Supprimer ce personnage', () => { toutEnregistrer(); effacerPerso(persoDe(id), () => { location.hash = '#/'; }); }, 'danger', 'poubelle'))))));
 }
 
 function listeUnivers(id) {
@@ -1179,7 +1195,12 @@ function vueReglages() {
         E.telephone && btn('Ouvrir les fichiers', () => LOCAL.ouvrirDossier()),
         E.local && btn('Ouvrir le dossier', essayer(() => api('POST', '/ouvrir-sauvegardes'))),
         btn('Importer', () => importeur.click())),
-      h('p', { class: 'doux petit', style: 'margin-top:8px' }, 'Personnages, souvenirs, conversations et images y sont, jamais vos clés. L’import ajoute sans rien remplacer, et accepte les exports de la première version.')),
+      h('p', { class: 'doux petit', style: 'margin-top:8px' }, 'Personnages, souvenirs, conversations et images y sont, jamais vos clés. L’import ajoute sans rien remplacer, et accepte les exports de la première version.'),
+      E.corbeille > 0 && h('div', { class: 'rang', style: 'margin-top:16px' }, h('p', { class: 'pousse' }, `Corbeille : ${E.corbeille} élément${E.corbeille > 1 ? 's' : ''}.`),
+        btn('Vider la corbeille', async () => {
+          if (!(await confirmer('Vider la corbeille ?', 'Les conversations et personnages supprimés auparavant seront effacés définitivement.', 'Vider'))) return;
+          await essayer(async () => { await api('POST', '/corbeille/vider'); await rafraichir(); vueReglages(); avis('Corbeille vidée.'); })();
+        }, 'danger', 'poubelle'))),
     h('section', { class: 'bloc' }, h('h2', {}, 'Version'), h('p', { class: 'doux' }, `Vous utilisez la version ${E.version}.`),
       bandeauMaj() || (peutMettreAJour() ? btn('Chercher une mise à jour', essayer(async (e) => {
         const b = e.currentTarget;

@@ -1,3 +1,2 @@
-- Copie automatique dans vos fichiers après chaque message
-- « Tout sauvegarder » enregistre directement, sans choisir de dossier
-- Téléphone : Téléchargements, dossier Chat IA. PC : Documents, dossier Chat IA
+- Poubelle sur chaque personnage : suppression définitive, avec ses conversations si vous voulez
+- Réglages, Sauvegarde : bouton pour vider la corbeille

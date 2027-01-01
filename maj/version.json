@@ -1,17 +1,16 @@
 {
-  "version": "4.3",
-  "code": 7,
+  "version": "4.4",
+  "code": 8,
   "notes": [
-    "Copie automatique dans vos fichiers après chaque message",
-    "« Tout sauvegarder » enregistre directement, sans choisir de dossier",
-    "Téléphone : Téléchargements, dossier Chat IA. PC : Documents, dossier Chat IA"
+    "Poubelle sur chaque personnage : suppression définitive, avec ses conversations si vous voulez",
+    "Réglages, Sauvegarde : bouton pour vider la corbeille"
   ],
   "programme": {
-    "fichier": "programme-4.3.json",
-    "sha256": "91be90070cb5f9e9352efee1e3b516a8730bde6bc969b3c57a4af20ebf2bdb47"
+    "fichier": "programme-4.4.json",
+    "sha256": "68b056db50bb587953e6fdac0afe399d87a180176b58bc99b9c390f220f72f71"
   },
   "apk": {
-    "fichier": "ChatIA-4.3.apk",
-    "sha256": "0c3321bc9fafac733cbbdecbc26b1f586c6ed611664a95a8ed18cd9c11f59855"
+    "fichier": "ChatIA-4.4.apk",
+    "sha256": "ce3c19660790b54b8dfb33874174e4848ccf8e27af5ba8799642607292453fa8"
   }
 }

@@ -44,8 +44,8 @@
     fsyncSync() {},
     closeSync() {},
     copyFileSync(a, b) { fs.writeFileSync(b, fs.readFileSync(a, 'utf8')); },
-    renameSync(a, b) { if (!P.renommer(a, b)) throw new Error(`Impossible de renommer ${a}`); change(b); },
-    rmSync(f) { P.supprimer(f); },
+    renameSync(a, b) { if (!P.renommer(a, b)) throw new Error(`Impossible de renommer ${a}`); change(a); change(b); },
+    rmSync(f) { P.supprimer(f); change(f); },
     mkdirSync(d) { if (!P.dossier(d)) throw new Error(`Impossible de créer ${d}`); },
     readdirSync: (d) => JSON.parse(P.lister(d)),
   };
