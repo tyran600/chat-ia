@@ -55,7 +55,7 @@ function servir() {
   const PUBLIC = path.join(store.RACINE, 'public');
   const TYPES = {
     '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-    '.svg': 'image/svg+xml', '.apk': 'application/vnd.android.package-archive', '.webmanifest': 'application/manifest+json',
+    '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.apk': 'application/vnd.android.package-archive', '.webmanifest': 'application/manifest+json',
     '.png': 'image/png', '.jpg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
   };
   const TYPES_SYNCHRO = ['persos', 'chats'];

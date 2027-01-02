@@ -1,17 +1,18 @@
 {
-  "version": "5.4",
-  "code": 13,
+  "version": "6.0",
+  "code": 14,
   "notes": [
-    "Session libre : écrivez entre *astérisques* ce que vous êtes et ce que vous voulez, l'IA crée le monde",
-    "Pendant la partie, une phrase entre *astérisques* change le monde tout de suite",
-    "Vos demandes durables (« je suis », « je veux que », « pas de ») sont gardées en mémoire"
+    "Refonte complète : nouvel accueil en grandes cartes illustrées, menu flottant avec bouton Créer",
+    "Le portrait du personnage remplit le fond de la discussion et change avec son humeur",
+    "Toucher une carte reprend directement la discussion, avec une transition fluide",
+    "Outils rangés sous le + de la saisie ; fenêtres qui montent du bas de l'écran"
   ],
   "programme": {
-    "fichier": "programme-5.4.json",
-    "sha256": "cb794abf3822052e1ca6460696876e5edf86d7b450dbcd2f8d73502fa8d2283d"
+    "fichier": "programme-6.0.json",
+    "sha256": "9ca54aac2f0f7e640e34b586c7acf8888e27748af8e5d8ccedcf24cd1d6b5bbc"
   },
   "apk": {
-    "fichier": "ChatIA-5.4.apk",
-    "sha256": "8e4430c9f5311779e4924550f878920303f9d65b527dad708b9e86de40f08d14"
+    "fichier": "ChatIA-6.0.apk",
+    "sha256": "6553bf4ddd27eb2426351d85aa5811cacdb147247555ae18c48d45d2f7d7f560"
   }
 }

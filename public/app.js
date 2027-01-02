@@ -24,7 +24,7 @@ function h(tag, attrs = {}, ...enfants) {
 const ICONES = {
   retour: 'M15 5l-7 7 7 7', plus: 'M12 5v14M5 12h14', envoyer: 'M4 12l16-8-5 16-3-7z', stop: 'M7 7h10v10H7z',
   reglages: 'M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 104 0 2 2 0 10-4 0M7 17a2 2 0 104 0 2 2 0 10-4 0',
-  persos: 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 20c0-4 3.5-6 8-6s8 2 8 6', discussions: 'M4 5h16v11H11l-4 4v-4H4z', loupe: 'M11 5a6 6 0 100 12 6 6 0 000-12zM16 16l4 4', coulisses: 'M4 5h16v14H4zM14 5v14', copier: 'M9 9h10v11H9zM15 9V4H5v11h4',
+  points: 'M6 12h.01M12 12h.01M18 12h.01', monde: 'M12 4a8 8 0 100 16 8 8 0 000-16zM4 12h16M12 4c5 5 5 11 0 16M12 4c-5 5-5 11 0 16', groupe: 'M9 5a3 3 0 100 6 3 3 0 000-6zM3 19c0-3 2.500-5 6-5s6 2 6 5M16 6a3 3 0 010 5M17 14c2.500.500 4 2.300 4 5', persos: 'M12 4a4 4 0 100 8 4 4 0 000-8zM4 20c0-4 3.5-6 8-6s8 2 8 6', discussions: 'M4 5h16v11H11l-4 4v-4H4z', loupe: 'M11 5a6 6 0 100 12 6 6 0 000-12zM16 16l4 4', coulisses: 'M4 5h16v14H4zM14 5v14', copier: 'M9 9h10v11H9zM15 9V4H5v11h4',
   son: 'M5 10v4h3l5 4V6L8 10zM16 9a4 4 0 010 6M18 6a8 8 0 010 12', muet: 'M5 10v4h3l5 4V6L8 10zM17 10l4 4M21 10l-4 4',
   crayon: 'M5 19l1-4L16 5l3 3L9 18z', refaire: 'M19 12a7 7 0 11-2-5M19 4v4h-4', suite: 'M5 6l7 6-7 6zM13 6l7 6-7 6z',
   branche: 'M7 4v16M7 14c6 0 10-2 10-7M14 9l3-3 3 3', poubelle: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13', micro: 'M12 4a2.5 2.5 0 00-2.5 2.5v5a2.5 2.5 0 005 0v-5A2.5 2.5 0 0012 4zM6 11a6 6 0 0012 0M12 17v3',
@@ -125,7 +125,7 @@ const essayer = (f) => async (...a) => { try { return await f(...a); } catch (e)
 
 function fenetre(titre, contenu, boutons = []) {
   const d = h('dialog', { 'aria-label': titre }, h('h2', {}, titre), contenu, h('div', { class: 'fin' }, boutons));
-  d.onclose = () => d.remove();
+  d.onclose = () => setTimeout(() => d.remove(), 360); // le temps de la fermeture animée
   d.onclick = (e) => { if (e.target === d) d.close(); };
   document.body.append(d);
   d.showModal();
@@ -192,7 +192,14 @@ function affiche(p, onclick) {
   return h('button', { type: 'button', class: 'affiche', c: p.couleur, onclick },
     p.avatar ? h('img', { src: `/images/${p.avatar}`, alt: '' }) : initiale(p, ''),
     h('span', { class: 'coche' }, ic('coche')),
-    h('span', { class: 'titre' }, h('strong', {}, p.name), p.desc && h('span', {}, p.desc)));
+    h('span', { class: 'titre' }, h('strong', {}, p.name), p.desc && h('span', {}, p.desc), nbMessages(p) > 0 && h('small', {}, `${nbMessages(p)} messages`)));
+}
+const chatsDe = (p) => E.chats.filter((c) => c.persos.includes(p.id));
+const nbMessages = (p) => chatsDe(p).reduce((n, c) => n + c.nb, 0);
+// L'image touchée s'envole vers le fond de la discussion (transition de vue).
+function envoler(el) {
+  document.querySelectorAll('[style*="view-transition-name"]').forEach((x) => { x.style.viewTransitionName = ''; });
+  if (el) el.style.viewTransitionName = 'portrait';
 }
 
 const quand = (t) => {
@@ -211,10 +218,25 @@ function listeChats(chats, actuel) {
 const afficher = (...contenu) => { document.getElementById('app').classList.remove('racine'); document.getElementById('app').replaceChildren(...contenu); };
 
 // Pages principales : contenu et menu (en bas sur téléphone, à gauche sur grand écran).
-const MENU = [['', 'persos', 'Personnages'], ['discussions', 'discussions', 'Discussions'], ['images', 'image', 'Images'], ['reglages', 'reglages', 'Réglages']];
+const MENU = [['', 'persos', 'Accueil'], ['discussions', 'discussions', 'Discussions'], null, ['images', 'image', 'Images'], ['reglages', 'reglages', 'Réglages']];
 function afficherRacine(page, contenu) {
-  afficher(contenu, h('nav', { class: 'menu', 'aria-label': 'Menu principal' }, MENU.map(([p, icone, nom]) => h('a', { href: `#/${p}`, 'aria-current': p === page ? 'page' : null }, ic(icone), nom))));
+  afficher(contenu, h('nav', { class: 'menu', 'aria-label': 'Menu principal' }, MENU.map((e) => {
+    if (!e) return h('button', { type: 'button', class: 'creer', title: 'Créer', 'aria-label': 'Créer', onclick: ouvrirCreation }, ic('plus'), h('span', {}, 'Créer'));
+    const [p, icone, nom] = e;
+    return h('a', { href: `#/${p}`, 'aria-current': p === page ? 'page' : null }, ic(icone), nom);
+  })));
   document.getElementById('app').classList.add('racine');
+}
+
+// Bouton central : tout ce qui se crée.
+const tuile = (icone, nom, texte, onclick) => h('button', { type: 'button', class: 'tuile', onclick }, ic(icone), h('span', {}, h('strong', {}, nom), h('span', { class: 'doux petit' }, texte)));
+function ouvrirCreation() {
+  const puis = (f) => () => { d.close(); f(); };
+  const d = fenetre('Créer', h('div', { class: 'tuiles' },
+    tuile('persos', 'Un personnage', 'Son caractère, son visage, sa voix', puis(nouveauPerso)),
+    tuile('monde', 'Une session libre', 'Dites qui vous êtes, l’IA invente le monde', puis(() => { location.hash = '#/libre'; })),
+    E.persos.length > 1 && tuile('groupe', 'Une scène à plusieurs', 'Réunissez plusieurs personnages', puis(composerScene)),
+    prefs.lire('aventures', false) && tuile('etoile', 'Nouvelle aventure', 'Un narrateur et des choix', puis(nouvelleAventure))));
 }
 
 function vueDiscussions() {
@@ -222,8 +244,7 @@ function vueDiscussions() {
     h('div', { class: 'tete' }, h('h1', {}, 'Discussions'), btnIcone('loupe', 'Rechercher', ouvrirRecherche)),
     E.chats.length ? listeChats(E.chats) : h('div', {}, h('p', { class: 'doux', style: 'margin-bottom:16px' }, 'Aucune discussion pour l’instant.'), h('a', { class: 'btn fort', href: '#/' }, 'Choisir un personnage'))));
 }
-async function vueImages() {
-  const images = await api('GET', '/images');
+function vueImages(images) {
   afficherRacine('images', h('main', { class: 'page' }, h('div', { class: 'tete' }, h('h1', {}, 'Images')),
     images.length ? h('div', { class: 'galerie' }, images.map((m) => h('button', { type: 'button', title: m.content, onclick: () => voirImage(m) }, h('img', { src: `/images/${m.image}`, alt: m.content, loading: 'lazy' }))))
       : h('p', { class: 'doux' }, 'Les images créées dans vos discussions apparaîtront ici. Dans une discussion, touchez le bouton image à côté de la saisie.')));
@@ -259,11 +280,15 @@ const nouveauPerso = essayer(async () => {
   location.hash = `#/perso/${p.id}`;
 });
 
+let FILTRE = 'tous';
 function vueAccueil() {
   const gratuit = E.config.preset === 'pollinations' && !E.config.aCle;
   const sansCle = !E.config.aCle && !['pollinations', 'custom'].includes(E.config.preset);
+  if (E.persos.length < 4) FILTRE = 'tous';
+  const garder = { tous: () => true, favoris: (p) => p.favori, mondes: (p) => p.libre || p.narrateur, recents: (p) => !chatsDe(p).length }[FILTRE];
+  const visibles = favorisDabord().filter(garder);
   const c = h('main', { class: 'page' },
-    h('div', { class: 'tete' }, h('h1', {}, 'À qui voulez-vous parler ?')),
+    h('div', { class: 'tete' }, h('h1', {}, 'À qui voulez-vous parler ?'), btnIcone('loupe', 'Rechercher', ouvrirRecherche)),
     bandeauMaj(),
     (gratuit || sansCle) && h('div', { class: 'bandeau' },
       h('p', { class: 'pousse' }, gratuit ? 'Sans clé, vous avez environ une réponse toutes les 45 secondes. Une clé gratuite supprime presque toute l’attente.' : `Le service ${E.config.preset} attend votre clé.`),
@@ -272,20 +297,24 @@ function vueAccueil() {
       h('p', { class: 'pousse' }, 'L’application Android marche même quand le PC est éteint.'), btn('Installer', installerAppli, 'fort')),
     !E.config.moi.nom && E.chats.length > 0 && h('div', { class: 'bandeau' },
       h('p', { class: 'pousse' }, 'Vos personnages ne savent pas qui vous êtes. Dites-leur en deux lignes.'), h('a', { class: 'btn', href: '#/reglages' }, 'Me présenter')),
-    h('div', { class: 'affiches' },
-      favorisDabord().map((p) => h('div', { class: 'cadre' }, affiche(p, () => ouvrirPerso(p)),
+    E.chats.length > 0 && h('nav', { class: 'reprises', 'aria-label': 'Reprendre' }, E.chats.slice(0, 12).map((ch) => {
+      const p = ch.persos.map(persoDe).find(Boolean);
+      return p && h('a', { href: `#/chat/${ch.id}`, title: ch.titre, onclick: (e) => envoler(e.currentTarget.querySelector('.vignette')) }, portrait(p, 'vignette'), h('span', {}, p.name));
+    })),
+    h('a', { class: 'invite', href: '#/libre' }, ic('monde'), h('span', {}, h('strong', {}, 'Session libre'), 'Dites qui vous êtes, l’IA invente le monde.')),
+    E.persos.length > 3 && h('div', { class: 'puces', role: 'group', 'aria-label': 'Filtrer' }, [['tous', 'Tous'], ['favoris', 'Favoris'], ['mondes', 'Mondes'], ['recents', 'Jamais essayés']].map(([k, n]) => h('button', { type: 'button', 'aria-pressed': String(k === FILTRE), onclick: () => { FILTRE = k; vueAccueil(); } }, n))),
+    visibles.length ? h('div', { class: 'affiches' }, visibles.map((p, i) => {
+      const carte = h('div', { class: 'cadre', style: `--i:${Math.min(i, 10)}` }, affiche(p, () => ouvrirPerso(p, carte)),
         h('button', { type: 'button', class: 'btn carre etoile', 'aria-pressed': String(p.favori), title: p.favori ? 'Retirer des favoris' : 'Mettre en favori', 'aria-label': `${p.favori ? 'Retirer des favoris' : 'Mettre en favori'} : ${p.name}`, onclick: essayer(async () => { await modifierPerso(p.id, { favori: !p.favori }); vueAccueil(); }) }, ic('etoile')),
-        btnIcone('poubelle', `Supprimer ${p.name}`, () => effacerPerso(p, vueAccueil), 'jeter'))),
-      h('button', { type: 'button', class: 'affiche plus', onclick: nouveauPerso }, ic('plus'), 'Créer un personnage')),
-    h('div', { class: 'rang bloc' },
-      h('a', { class: 'btn fort', href: '#/libre' }, 'Session libre'),
-      prefs.lire('aventures', false) && btn('Nouvelle aventure', nouvelleAventure),
-      E.persos.length > 1 && btn('Scène à plusieurs', composerScene),
-      E.persos.length < 2 && btn('Ajouter trois exemples', essayer(async () => {
-        for (const x of EXEMPLES) await api('POST', '/persos', x);
-        await rafraichir();
-        vueAccueil();
-      }))));
+        btnIcone('poubelle', `Supprimer ${p.name}`, () => effacerPerso(p, vueAccueil), 'jeter'),
+        btnIcone('points', `Profil de ${p.name}`, () => ouvrirProfil(p), 'details'));
+      return carte;
+    })) : h('p', { class: 'doux', style: 'margin-bottom:20px' }, E.persos.length ? 'Rien dans ce filtre pour l’instant.' : 'Créez votre premier personnage avec le bouton +, ou commencez avec des exemples.'),
+    E.persos.length < 2 && btn('Ajouter trois exemples', essayer(async () => {
+      for (const x of EXEMPLES) await api('POST', '/persos', x);
+      await rafraichir();
+      vueAccueil();
+    })));
   afficherRacine('', c);
 }
 
@@ -348,19 +377,32 @@ function vueLibre() {
     t, h('div', { class: 'rang', style: 'margin-top:14px' }, go), note));
 }
 
-// Un clic sur une affiche : reprendre la dernière conversation, en ouvrir une autre, ou modifier la fiche.
-function ouvrirPerso(p) {
-  const chats = E.chats.filter((c) => c.persos.includes(p.id));
-  if (!chats.length) return nouveauChat([p.id]);
-  const fermer = (f) => () => { d.close(); f(); };
-  const liste = listeChats(chats.slice(0, 6));
-  liste.onclick = () => d.close();
-  const d = fenetre(p.name, liste, [
-    btn('Modifier la fiche', fermer(() => { location.hash = `#/perso/${p.id}`; }), 'nu'),
-    btn('Nouvelle conversation', fermer(() => nouveauChat([p.id])), 'fort'),
-  ]);
-  return undefined;
+// Toucher une affiche : la dernière discussion reprend, ou une première commence.
+function ouvrirPerso(p, carte) {
+  envoler(carte?.querySelector('.affiche > img, .affiche > .initiale'));
+  const dernier = chatsDe(p).find((c) => c.persos.length === 1);
+  if (dernier) location.hash = `#/chat/${dernier.id}`;
+  else nouveauChat([p.id]);
 }
+
+// Profil : grande image, présentation, discussions passées et actions.
+function ouvrirProfil(p, visage) {
+  const puis = (f) => () => { d.close(); f(); };
+  const e = V?.chat.etats?.[p.id] || p.etat;
+  const passees = listeChats(chatsDe(p).slice(0, 5), V?.chat.id);
+  passees.onclick = () => d.close();
+  const d = fenetre(p.name, h('div', {},
+    h('div', { class: 'image', c: p.couleur }, portrait(p, '', visage)),
+    h('h3', {}, p.name),
+    (e?.humeur || e?.relation) && h('p', { class: 'petit', style: 'color:var(--accent)' }, [e.humeur, e.relation].filter(Boolean).join(', ')),
+    p.desc && h('p', { class: 'doux desc' }, p.desc.length > 420 ? `${p.desc.slice(0, 420)}…` : p.desc),
+    h('div', { class: 'rang' },
+      btn('Nouvelle conversation', puis(() => nouveauChat([p.id])), 'fort'),
+      btn('Modifier la fiche', puis(() => { location.hash = `#/perso/${p.id}`; }))),
+    chatsDe(p).length > 0 && h('div', { style: 'margin-top:22px' }, h('h2', {}, 'Vos discussions'), passees)));
+  d.classList.add('profil');
+}
+
 
 // Nouvelle version : cherchée sur GitHub à l'ouverture.
 let MAJ = null;
@@ -617,34 +659,23 @@ async function recharger() {
   if (ailleurs !== c.occupe) dessinerPied();
 }
 
-const vueChat = async (id, cible) => {
-  const chat = await api('GET', `/chats/${id}`);
+const vueChat = async (id, cible, charge) => {
+  const chat = charge || await api('GET', `/chats/${id}`);
   V = { chat, visibles: 80, qui: 'auto', occupe: false, ailleurs: chat.occupe, coulisses: prefs.lire('coulisses', false) && innerWidth > 1000 };
   if (cible) V.visibles = Math.max(80, chat.msgs.length - chat.msgs.findIndex((m) => m.id === cible) + 10);
   const info = E.chats.find((c) => c.id === id);
   const presents = chat.persos.map(persoDe).filter(Boolean);
-  const autoLecture = btnIcone(prefs.lire('lecture', false) ? 'son' : 'muet', 'Lire les réponses à voix haute', () => {
-    const v = !prefs.lire('lecture', false);
-    prefs.ecrire('lecture', v);
-    if (!v) Voix.taire();
-    autoLecture.replaceChildren(ic(v ? 'son' : 'muet'));
-    autoLecture.setAttribute('aria-pressed', v);
-    avis(v ? 'Les réponses seront lues à voix haute.' : 'Lecture à voix haute coupée.');
-  });
-  autoLecture.setAttribute('aria-pressed', prefs.lire('lecture', false));
   const f = h('div', { class: 'fil', onscroll: () => { enBas = f.scrollHeight - f.scrollTop - f.clientHeight < 90; } });
   afficher(
     h('aside', { class: 'lateral' },
       h('div', { class: 'haut rang' }, h('a', { class: 'btn nu pousse', style: 'justify-content:flex-start', href: '#/' }, ic('persos'), 'Personnages'), btnIcone('loupe', 'Rechercher', ouvrirRecherche)),
       listeChats(E.chats, id)),
     h('main', { class: 'scene' },
+      h('div', { class: 'toile' }),
       h('header', { class: 'barre' },
         h('a', { class: 'btn nu carre', href: '#/discussions', title: 'Discussions', 'aria-label': 'Retour aux discussions' }, ic('retour')),
         h('div', { class: 'visage' }),
-        h('div', { class: 'txt' }, h('h3', {}, info?.titre || 'Conversation'), h('span', { class: 'doux petit' }, sousTitre())),
-        Voix.dictee && Voix.lecture && btnIcone('casque', 'Conversation mains libres', mainsLibres),
-        Voix.lecture && autoLecture,
-        btnIcone('plus', 'Nouvelle conversation avec les mêmes personnages', () => nouveauChat(chat.persos), 'nu grand'),
+        h('div', { class: 'txt' }, h('h3', {}, presents.length === 1 ? presents[0].name : info?.titre || 'Conversation'), h('span', { class: 'doux petit' }, sousTitre())),
         btnIcone('coulisses', 'Coulisses : mémoire et scène', () => { V.coulisses = !V.coulisses; prefs.ecrire('coulisses', V.coulisses); dessinerCoulisses(); })),
       f,
       h('footer', { class: 'pied' })));
@@ -665,13 +696,12 @@ function dessinerVisage() {
   const m = V.chat.msgs.findLast((x) => x.role === 'assistant' && x.content && persoDe(x.perso));
   const p = persoDe(m?.perso) || V.chat.persos.map(persoDe).find(Boolean);
   if (!p) return;
+  dessinerToile(p, m?.visage);
   const cle = `${p.id}${imageDe(p, m?.visage)}`;
   if (zone.dataset.cle === cle) return; // pas de changement : pas d'animation
   zone.dataset.cle = cle;
-  const image = imageDe(p, m?.visage);
   zone.replaceChildren(h('button', { type: 'button', title: m?.humeur ? `${p.name}, ${m.humeur}` : p.name, onclick: () => {
-    if (!image) { location.hash = `#/perso/${p.id}`; return; }
-    const d = fenetre(m?.humeur ? `${p.name}, ${m.humeur}` : p.name, h('img', { class: 'grande', src: `/images/${image}`, alt: p.name }), [btn('Fermer', () => d.close())]);
+    ouvrirProfil(p, m?.visage);
   } }, portrait(p, 'vignette', m?.visage)));
 }
 
@@ -680,6 +710,7 @@ function sousTitre() {
   return V.chat.persos.map(persoDe).filter(Boolean).map((p) => {
     const e = V.chat.etats?.[p.id];
     const mots = [e?.humeur, e?.relation].filter(Boolean).join(', ');
+    if (V.chat.persos.filter(persoDe).length === 1) return mots || (p.libre ? 'Session libre' : '');
     return mots ? `${p.name} (${mots})` : p.name;
   }).join(', ');
 }
@@ -698,14 +729,29 @@ function colorer() {
   app.style.setProperty('--accent', c);
   app.style.setProperty('--sur-accent', clarte > 0.18 ? '#160c11' : '#ffffff'); // texte toujours lisible
 }
+// Fond de la discussion. Une nouvelle image apparaît en fondu par-dessus la précédente.
+function dessinerToile(p, visage) {
+  const t = document.querySelector('.toile');
+  if (!t) return;
+  const { type, image } = E.config.fond;
+  const photo = V.chat.decor || (type === 'photo' && image);
+  const nom = photo || (['portrait', 'photo'].includes(type) ? imageDe(p, visage) : '');
+  if ((t.dataset.image || '') === nom) return;
+  t.dataset.image = nom;
+  const anciennes = [...t.children];
+  if (nom) t.append(h('img', { src: `/images/${nom}`, alt: '' }));
+  setTimeout(() => anciennes.forEach((x) => x.remove()), nom ? 700 : 0);
+}
 function dessinerDecor() {
   const s = document.querySelector('.scene');
   if (!s) return;
   const { type, image } = E.config.fond;
-  const photo = V.chat.decor || (type === 'photo' && image); // le décor de la discussion passe avant le fond général
+  const photo = V.chat.decor || (type === 'photo' && image) || ''; // le décor de la discussion passe avant le fond général
   s.classList.toggle('avec-decor', !!photo);
-  s.dataset.fond = photo ? 'photo' : type === 'photo' ? 'uni' : type;
-  s.style.setProperty('--decor', photo ? `url("/images/${photo}")` : 'none');
+  s.classList.toggle('solo', V.chat.persos.filter(persoDe).length === 1);
+  s.dataset.fond = photo ? 'photo' : type === 'photo' ? 'portrait' : type;
+  const m = V.chat.msgs.findLast((x) => x.role === 'assistant' && persoDe(x.perso));
+  dessinerToile(persoDe(m?.perso) || V.chat.persos.map(persoDe).find(Boolean), m?.visage);
 }
 
 // Au-dessus de la saisie : souvenirs à confirmer et suites proposées.
@@ -809,6 +855,28 @@ function dessinerPied() {
     return micro.classList.add('fort');
   }, '');
   const pris = V.occupe || V.ailleurs;
+  // Le + ouvre un plateau d'outils au-dessus de la saisie.
+  const outil = (icone, titre, nom, f, presse) => h('button', { type: 'button', title: titre, 'aria-pressed': presse === undefined ? null : String(presse), onclick: () => { basculer(false); f(); } }, ic(icone), nom);
+  const plateau = h('div', { class: 'plateau', hidden: true });
+  const plusOutils = btnIcone('plus', 'Plus d’outils', () => basculer(plateau.hidden), '');
+  const basculer = (ouvrir) => {
+    plateau.hidden = !ouvrir;
+    plusOutils.setAttribute('aria-expanded', String(ouvrir));
+    if (!ouvrir) return;
+    const lecture = prefs.lire('lecture', false);
+    plateau.replaceChildren(...[
+      outil('image', 'Créer une image', 'Image', () => demanderImage(saisie)),
+      Voix.dictee && Voix.lecture && outil('casque', 'Conversation mains libres', 'Mains libres', mainsLibres),
+      Voix.lecture && outil(lecture ? 'son' : 'muet', 'Lire les réponses à voix haute', 'Lecture', () => {
+        prefs.ecrire('lecture', !lecture);
+        if (lecture) Voix.taire();
+        avis(lecture ? 'Lecture à voix haute coupée.' : 'Les réponses seront lues à voix haute.');
+      }, lecture),
+      outil('crayon', 'Changer le fond de cette discussion', 'Fond', () => choisirPhoto(`/chats/${chat.id}/fond`, (r) => { V.chat.decor = r.decor; dessinerDecor(); })),
+      outil('discussions', 'Nouvelle conversation avec les mêmes personnages', 'Nouvelle', () => nouveauChat(chat.persos)),
+      outil('coulisses', 'Mémoire, souvenirs et scène', 'Mémoire', () => { V.coulisses = true; dessinerCoulisses(); }),
+    ].filter(Boolean));
+  };
   const qui = presents.length > 1 && h('div', { class: 'qui', role: 'group', 'aria-label': 'Qui répond' },
     [['auto', 'Au choix'], ...presents.map((p) => [p.id, p]), ['tous', 'Tout le monde']].map(([v, p]) => h('button', {
       type: 'button', class: p.id ? '' : 'seul', 'aria-pressed': String(V.qui === v), onclick: (e) => {
@@ -820,8 +888,9 @@ function dessinerPied() {
     h('div', { class: 'etat', role: 'status' }, V.ailleurs && !V.occupe ? 'Réponse en cours…' : ''),
     h('div', { class: 'propositions' }),
     ...(qui ? [qui] : []),
+    plateau,
     h('form', { class: 'saisie', onsubmit: (e) => { e.preventDefault(); if (V.occupe || V.ailleurs) arreter(); else { arreterDictee?.(); envoyer(); } } },
-      btnIcone('image', 'Créer une image', () => demanderImage(saisie), ''), micro,
+      plusOutils,
       presents.some((p) => p.libre) && h('button', { type: 'button', class: 'btn carre etoiles', title: 'Écrire entre astérisques : ce que vous faites, êtes ou voulez', 'aria-label': 'Écrire entre astérisques', onmousedown: (e) => e.preventDefault(), onclick: () => {
         const [a, b] = [saisie.selectionStart, saisie.selectionEnd];
         saisie.setRangeText(`*${saisie.value.slice(a, b)}*`, a, b, 'end');
@@ -829,7 +898,7 @@ function dessinerPied() {
         if (a === b) saisie.setSelectionRange(a + 1, a + 1);
         saisie.oninput();
       } }, '*'),
-      saisie,
+      saisie, micro,
       h('button', { class: 'btn fort carre', title: pris ? 'Arrêter' : 'Envoyer', 'aria-label': pris ? 'Arrêter' : 'Envoyer' }, ic(pris ? 'stop' : 'envoyer'))));
   ajuster();
   dessinerPropositions();
@@ -1258,7 +1327,7 @@ const SERVICES_IMAGE = {
   pollinations: { nom: 'Pollinations, gratuit, une image toutes les 45 s', image: { url: 'https://image.pollinations.ai/prompt/{prompt}?width={largeur}&height={hauteur}&seed={hasard}&model=flux&nologo=true', model: '' } },
   venice: { nom: 'Venice, environ 1 centime par image', image: { url: 'https://api.venice.ai/api/v1/image/generate', model: 'venice-sd35' } },
 };
-const THEMES = { elegant: 'Élégant', velours: 'Velours', nuit: 'Nuit noire', foret: 'Forêt', jour: 'Jour' };
+const THEMES = { fluide: 'Fluide', elegant: 'Élégant', velours: 'Velours', nuit: 'Nuit noire', foret: 'Forêt', jour: 'Jour' };
 const TAILLES = { 16: 'Petite', 18: 'Normale', 21: 'Grande', 25: 'Très grande' };
 // Petite vibration à l'arrivée d'une réponse, sur téléphone.
 function vibrer() {
@@ -1275,7 +1344,7 @@ function choisirPhoto(chemin, apres) {
   document.body.append(i);
   i.click();
 }
-const FONDS = { uni: 'Uni', degrade: 'Dégradé', points: 'Petits points', lignes: 'Lignes fines', photo: 'Ma photo' };
+const FONDS = { portrait: 'Portrait du personnage', uni: 'Uni', degrade: 'Dégradé', points: 'Petits points', lignes: 'Lignes fines', photo: 'Ma photo' };
 function reglageFond() {
   const poser = (c) => { E.config = c; choix.value = c.fond.type; changer.hidden = c.fond.type !== 'photo'; };
   const photo = () => choisirPhoto('/fond', (c) => { poser(c); avis('Photo de fond enregistrée.'); });
@@ -1288,12 +1357,12 @@ function reglageFond() {
   return h('div', {}, champ('Fond des discussions', choix), changer);
 }
 function appliquerApparence() {
-  document.documentElement.dataset.theme = prefs.lire('theme', 'elegant');
+  document.documentElement.dataset.theme = prefs.lire('theme', 'fluide');
   document.documentElement.dataset.presentation = prefs.lire('presentation', 'bulles');
   document.documentElement.style.setProperty('--taille', `${prefs.lire('taille', 18)}px`);
   document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--fond').trim();
   const fond = document.querySelector('meta[name="theme-color"]').content;
-  LOCAL?.barres(parseInt(`ff${fond.length === 4 ? fond.slice(1).replace(/./g, '$&$&') : fond.slice(1)}`, 16) | 0, prefs.lire('theme', 'elegant') === 'jour');
+  LOCAL?.barres(parseInt(`ff${fond.length === 4 ? fond.slice(1).replace(/./g, '$&$&') : fond.slice(1)}`, 16) | 0, prefs.lire('theme', 'fluide') === 'jour');
 }
 
 const etatCopie = () => (E.sauvegarde.erreur ? `Dernière copie ratée : ${E.sauvegarde.erreur}`
@@ -1367,7 +1436,7 @@ function vueReglages() {
 
     h('section', { class: 'bloc' }, h('h2', {}, 'Apparence'), h('p', { class: 'doux' }, 'Propre à cet appareil.'),
       h('div', { class: 'grille' },
-        champ('Thème', h('select', { onchange: (e) => { prefs.ecrire('theme', e.target.value); appliquerApparence(); } }, Object.entries(THEMES).map(([k, n]) => h('option', { value: k, selected: k === prefs.lire('theme', 'elegant') }, n)))),
+        champ('Thème', h('select', { onchange: (e) => { prefs.ecrire('theme', e.target.value); appliquerApparence(); } }, Object.entries(THEMES).map(([k, n]) => h('option', { value: k, selected: k === prefs.lire('theme', 'fluide') }, n)))),
         champ('Discussion', h('select', { onchange: (e) => { prefs.ecrire('presentation', e.target.value); appliquerApparence(); } }, [['bulles', 'Bulles'], ['theatre', 'Pièce de théâtre']].map(([k, n]) => h('option', { value: k, selected: k === prefs.lire('presentation', 'bulles') }, n)))),
         champ('Taille du texte', h('select', { onchange: (e) => { prefs.ecrire('taille', Number(e.target.value)); appliquerApparence(); } }, Object.entries(TAILLES).map(([k, n]) => h('option', { value: k, selected: Number(k) === prefs.lire('taille', 18) }, n))))),
       reglageFond(),
@@ -1530,13 +1599,27 @@ async function naviguer() {
   try {
     await rafraichir();
     if (moi !== trajet) return;
-    if (page === 'chat') await vueChat(id, sous);
-    else if (page === 'perso') vueFiche(id);
-    else if (page === 'reglages') vueReglages();
-    else if (page === 'discussions') vueDiscussions();
-    else if (page === 'images') await vueImages();
-    else if (page === 'libre') vueLibre();
-    else vueAccueil();
+    // Tout est chargé avant la transition : l'écran ne reste jamais figé à attendre.
+    const donnees = page === 'chat' ? await api('GET', `/chats/${id}`) : page === 'images' ? await api('GET', '/images') : null;
+    if (moi !== trajet) return;
+    const dessiner = async () => {
+      if (moi !== trajet) return;
+      if (page === 'chat') await vueChat(id, sous, donnees);
+      else if (page === 'perso') vueFiche(id);
+      else if (page === 'reglages') vueReglages();
+      else if (page === 'discussions') vueDiscussions();
+      else if (page === 'images') vueImages(donnees);
+      else if (page === 'libre') vueLibre();
+      else vueAccueil();
+    };
+    // Transition fluide entre deux écrans, quand le navigateur la propose.
+    if (!document.startViewTransition || document.hidden || !document.getElementById('app').children.length || matchMedia('(prefers-reduced-motion: reduce)').matches) await dessiner();
+    else {
+      const t = document.startViewTransition(dessiner);
+      t.ready.catch(() => {}); // transition sautée : sans importance
+      t.finished.catch(() => {});
+      await t.updateCallbackDone;
+    }
   } catch (e) {
     afficher(h('main', { class: 'page' }, h('h1', {}, 'Impossible d’ouvrir cette page'), h('p', { style: 'margin:12px 0 20px' }, e.message),
       h('div', { class: 'rang' }, btn('Réessayer', naviguer, 'fort'), h('a', { class: 'btn', href: '#/' }, 'Personnages'))));
@@ -1566,13 +1649,13 @@ async function mettreAJour() {
       if (moi !== trajet || !V) return;
       document.querySelector('.lateral .chats')?.replaceWith(listeChats(E.chats, V.chat.id));
       const titre = E.chats.find((c) => c.id === V.chat.id)?.titre;
-      if (titre) document.querySelector('.barre h3').textContent = titre;
+      if (titre && V.chat.persos.filter(persoDe).length !== 1) document.querySelector('.barre h3').textContent = titre;
       if (V.coulisses && !document.querySelector('.coulisses :focus') && !enAttente.size) {
         const y = document.querySelector('.coulisses')?.scrollTop;
         dessinerCoulisses();
         document.querySelector('.coulisses').scrollTop = y;
       }
-    } else if (/^(#\/)?$/.test(location.hash) && !saisit && !document.querySelector('dialog')) vueAccueil();
+    } else if (/^(#\/)?$/.test(location.hash) && !saisit && !document.querySelector('dialog[open]')) vueAccueil();
   } catch { /* le serveur est arrêté : la prochaine action le dira */ }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && E) mettreAJour(); });
@@ -1592,7 +1675,7 @@ async function demarrer() {
   await naviguer();
 }
 demarrer().then(() => { if (E?.avis && !prefs.lire('avisVu')) { prefs.ecrire('avisVu', true); avis(E.avis); } suivreChangements();
-  chercherMaj().then(() => { if (MAJ.disponible && /^(#\/)?$/.test(location.hash) && !document.querySelector('dialog')) vueAccueil(); })
+  chercherMaj().then(() => { if (MAJ.disponible && /^(#\/)?$/.test(location.hash) && !document.querySelector('dialog[open]')) vueAccueil(); })
     .catch(() => {}); // sans Internet : on réessaiera à la prochaine ouverture
   if (!LOCAL) return;
   suivreLien();

@@ -1,3 +1,4 @@
-- Session libre : écrivez entre *astérisques* ce que vous êtes et ce que vous voulez, l'IA crée le monde
-- Pendant la partie, une phrase entre *astérisques* change le monde tout de suite
-- Vos demandes durables (« je suis », « je veux que », « pas de ») sont gardées en mémoire
+- Refonte complète : nouvel accueil en grandes cartes illustrées, menu flottant avec bouton Créer
+- Le portrait du personnage remplit le fond de la discussion et change avec son humeur
+- Toucher une carte reprend directement la discussion, avec une transition fluide
+- Outils rangés sous le + de la saisie ; fenêtres qui montent du bas de l'écran

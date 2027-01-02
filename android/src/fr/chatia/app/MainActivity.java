@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
         Veille.creerCanaux(this);
         lireLien(getIntent());
         web = new WebView(this);
-        web.setBackgroundColor(0xff14151a);
+        web.setBackgroundColor(0xff0e1015);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -114,7 +114,7 @@ public class MainActivity extends Activity {
         FrameLayout cadre = new FrameLayout(this);
         cadre.addView(web);
         FrameLayout r = new FrameLayout(this);
-        r.setBackgroundColor(0xff14151a);
+        r.setBackgroundColor(0xff0e1015);
         r.setClickable(true);
         Button b = new Button(this);
         b.setText("Déverrouiller");
@@ -299,6 +299,7 @@ public class MainActivity extends Activity {
         if (p.endsWith(".js")) return "text/javascript";
         if (p.endsWith(".css")) return "text/css";
         if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".woff2")) return "font/woff2";
         if (p.endsWith(".png")) return "image/png";
         if (p.endsWith(".jpg")) return "image/jpeg";
         if (p.endsWith(".gif")) return "image/gif";
