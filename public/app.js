@@ -340,9 +340,15 @@ function effacerPerso(p, apres) {
 }
 
 // Session libre : l'utilisateur écrit ses envies entre astérisques, l'IA crée le monde.
+const EXEMPLE = {
+  domination: '*Je suis architecte, 38 ans, habitué à tout contrôler.*\n*Je veux une femme sûre d’elle, qui sait ce qu’elle veut et me le fait comprendre.*\n*Je ne veux pas d’humiliation.*',
+  romance: '*Je suis libraire, 35 ans, un peu timide.*\n*Je veux une rencontre lente, avec quelqu’un qui revient chaque jeudi.*\n*Je ne veux pas de drame.*',
+  aventure: '*Je suis un ancien pilote qui a tout perdu.*\n*Je veux une ville sous la pluie, où tout le monde se connaît.*\n*Je ne veux pas de magie.*',
+};
 function vueLibre() {
   const t = h('textarea', { rows: 9, value: prefs.lire('brouillon.libre', ''), 'aria-label': 'Ce que vous êtes et ce que vous voulez',
-    placeholder: '*Je suis un ancien pilote qui a tout perdu.*\n*Je veux une ville sous la pluie, où tout le monde se connaît.*\n*Je ne veux pas de magie.*' });
+    placeholder: EXEMPLE[E.config.ambiance] });
+  const genre = h('select', { onchange: () => { t.placeholder = EXEMPLE[genre.value]; } }, Object.entries(E.config.ambiances).map(([k, n]) => h('option', { value: k, selected: k === E.config.ambiance }, n)));
   t.addEventListener('input', () => prefs.ecrire('brouillon.libre', t.value));
   const note = h('p', { role: 'status', style: 'margin-top:12px' });
   const AMORCES = ['Je suis ', 'Je m’appelle ', 'Je veux ', 'Je ne veux pas ', 'L’ambiance est ', 'Je rencontre '];
@@ -354,7 +360,7 @@ function vueLibre() {
     go.textContent = 'Arrêter';
     let r = null;
     try {
-      await apiFlux('/mondes', { texte: t.value }, (e) => {
+      await apiFlux('/mondes', { texte: t.value, ambiance: genre.value }, (e) => {
         if (e.type === 'etape') note.textContent = e.texte;
         if (e.type === 'attente') note.textContent = `Le service demande de patienter : nouvel essai dans ${e.s} s.`;
         if (e.type === 'fin') r = e;
@@ -370,6 +376,7 @@ function vueLibre() {
   afficher(h('main', { class: 'page etroite' },
     h('div', { class: 'tete' }, h('a', { class: 'btn nu carre', href: '#/', 'aria-label': 'Retour', title: 'Retour' }, ic('retour')), h('h1', {}, 'Session libre')),
     h('p', { class: 'doux', style: 'margin-bottom:16px' }, 'Écrivez entre *astérisques* ce que vous êtes, ce que vous voulez et ce que vous refusez. L’IA invente le reste : les lieux, les habitants, et la situation de départ.'),
+    champ('Style d’histoire', genre),
     h('div', { class: 'rang', style: 'margin-bottom:10px' }, AMORCES.map((a) => btn(`${a.trim()}…`, () => {
       const avant = t.value.replace(/\s+$/, '');
       t.value = `${avant}${avant ? '\n' : ''}*${a}*`;
@@ -1228,6 +1235,7 @@ function vueFiche(id) {
           p.libre && champ('Qui vous êtes dans ce monde', lier(h('textarea', { rows: 2, value: p.moi.desc }), (desc) => enregistrer({ moi: { ...persoDe(id).moi, desc } }))),
           !p.narrateur && champ('Apparence', lier(h('textarea', { rows: 2, value: p.apparence, placeholder: 'Femme de 58 ans, cheveux gris courts, ciré jaune' }), (apparence) => enregistrer({ apparence })), 'Reprise dans chaque image, pour qu’il reste reconnaissable.'),
           !p.narrateur && sectionExpressions(id, montrerAffiche),
+          champ('Style d’histoire', h('select', { onchange: essayer((e) => enregistrer({ ambiance: e.target.value })) }, [['', `Comme dans Réglages (${E.config.ambiances[E.config.ambiance]})`], ...Object.entries(E.config.ambiances)].map(([k, n]) => h('option', { value: k, selected: k === p.ambiance }, n)))),
           champ('Première réplique', lier(h('textarea', { rows: 3, value: p.accueil, placeholder: '*Il ouvre la porte.* Vous voilà enfin.' }), (accueil) => enregistrer({ accueil })), 'Sert si vous choisissez « Première réplique de la fiche » dans Réglages. {{user}} est remplacé par votre nom. Les actions entre *astérisques* s’affichent en italique.')),
         h('section', { class: 'bloc' }, h('h2', {}, 'Univers'), h('p', { class: 'doux' }, 'Lieux, objets, secrets. Chaque entrée est rappelée tout le temps, ou seulement quand la conversation en parle.'), listeUnivers(id)),
         h('section', { class: 'bloc' }, h('h2', {}, 'Souvenirs'), h('p', { class: 'doux' }, 'Ce que le personnage retient d’une conversation à l’autre.'), listeFaits(p)),
@@ -1502,6 +1510,8 @@ function vueReglages() {
       LOCAL && h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('notif', true), onchange: (e) => prefs.ecrire('notif', e.target.checked) }), 'Me prévenir quand une réponse arrive')),
 
     h('section', { class: 'bloc' }, h('h2', {}, 'Écriture et mémoire'), h('p', { class: 'doux' }, 'Les valeurs de départ conviennent dans la plupart des cas.'),
+      champ('Style d’histoire', h('select', { onchange: essayer(async (e) => { await maj({ ambiance: e.target.value }); document.getElementById('role').hidden = e.target.value !== 'domination'; }) }, Object.entries(c.ambiances).map(([k, n]) => h('option', { value: k, selected: k === c.ambiance }, n))), 'Le ton de toutes les histoires. Chaque personnage peut avoir le sien, dans sa fiche.'),
+      h('div', { id: 'role', hidden: c.ambiance !== 'domination' }, champ('Votre place dans le jeu', h('select', { onchange: essayer((e) => maj({ role: e.target.value })) }, Object.entries(c.roles).map(([k, n]) => h('option', { value: k, selected: k === c.role }, n))))),
       champ('Consigne générale', lier(h('textarea', { rows: 4, value: c.sys }), (sys) => maj({ sys })), 'Donnée à tous les personnages.'),
       champ('Nouvelle conversation', h('select', { onchange: essayer((e) => maj({ ouverture: e.target.value })) }, [['ia', 'L’IA plante le décor et parle en premier'], ['fiche', 'Première réplique de la fiche']].map(([k, n]) => h('option', { value: k, selected: k === c.ouverture }, n)))),
       champ('Émotion', h('select', { onchange: essayer((e) => maj({ emotion: e.target.value })) }, [['forte', 'Expressive'], ['mesuree', 'Retenue']].map(([k, n]) => h('option', { value: k, selected: k === c.emotion }, n)))),

@@ -1,17 +1,17 @@
 {
-  "version": "6.5",
-  "code": 19,
+  "version": "6.6",
+  "code": 20,
   "notes": [
-    "Téléphone : liaison par un simple code à copier puis coller, quel que soit le navigateur",
-    "Compte en ligne : mêmes réglages d'IA (service, modèle, clés, images) sur le PC et le téléphone",
-    "Téléphone : verrouillage par empreinte retiré, l'appli s'ouvre directement"
+    "Style d'histoire au choix : domination et soumission, romance ou aventure, moins « jeu de rôle »",
+    "Votre place dans le jeu : soumis(e), dominant(e), ou les deux (Réglages, Écriture et mémoire)",
+    "Un style différent possible pour chaque personnage et chaque session libre"
   ],
   "programme": {
-    "fichier": "programme-6.5.json",
-    "sha256": "1f28dcf2e196b7a1c97ea38ef934c5215de4e019bb2ce4d0e595d3eefdc5b4c1"
+    "fichier": "programme-6.6.json",
+    "sha256": "4c200630696e781e61bc5f092ccf278d29f3047567c612dc95120fe43e4a9b85"
   },
   "apk": {
-    "fichier": "ChatIA-6.5.apk",
-    "sha256": "49b6e4cf869cb3743dbf3cf6eff3f3b440c9b2a4466f03edb85d8798f9b8cea0"
+    "fichier": "ChatIA-6.6.apk",
+    "sha256": "e0eb19312ea043952d91c4cf166945d5df1bfdf20cb59d628e4355d7aa9d6ee9"
   }
 }

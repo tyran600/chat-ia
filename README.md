@@ -36,6 +36,7 @@ L'application marche ensuite sans le PC, avec Internet pour joindre le service d
 
 - Le QR code donne accès à vos conversations et à vos clés : ne le partagez pas. « Déconnecter tous les téléphones » le remplace.
 - La liaison avec le PC n'est pas chiffrée (http) : laissez l'option éteinte sur un Wi-Fi public.
+- **Style d'histoire** (Réglages, Écriture et mémoire) : domination et soumission, romance, ou aventure. Chaque fiche peut avoir le sien.
 - **Compte en ligne** (Réglages) : les mêmes discussions partout, même PC éteint. Elles sont chiffrées sur l'appareil puis rangées dans un dépôt GitHub privé, `chat-ia-donnees`. Gardez le code de liaison : sans lui, personne ne peut relire le coffre. Les réglages et clés d'IA y sont aussi, chiffrés ; décochez « Mêmes réglages d'IA » pour garder ceux d'un appareil à part. L'historique du dépôt garde d'anciennes versions chiffrées ; pour tout effacer, supprimez le dépôt.
 - Si la synchronisation s'arrête, l'adresse du PC a pu changer : scannez à nouveau le code.
 

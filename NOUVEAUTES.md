@@ -1,3 +1,3 @@
-- Téléphone : liaison par un simple code à copier puis coller, quel que soit le navigateur
-- Compte en ligne : mêmes réglages d'IA (service, modèle, clés, images) sur le PC et le téléphone
-- Téléphone : verrouillage par empreinte retiré, l'appli s'ouvre directement
+- Style d'histoire au choix : domination et soumission, romance ou aventure, moins « jeu de rôle »
+- Votre place dans le jeu : soumis(e), dominant(e), ou les deux (Réglages, Écriture et mémoire)
+- Un style différent possible pour chaque personnage et chaque session libre
