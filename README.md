@@ -58,7 +58,7 @@ Expressions : dans la fiche, « Créer les expressions » fait cinq visages (con
 
 Session libre : écrivez entre `*astérisques*` ce que vous êtes, voulez ou refusez ; l'IA crée le monde, ses lieux et ses habitants. Pendant la partie, ce que vous écrivez entre astérisques change le monde aussitôt.
 
-Sur Android : notification quand une réponse arrive en arrière-plan, et verrouillage par l'empreinte ou le code du téléphone (Réglages, Apparence).
+Sur Android : notification quand une réponse arrive en arrière-plan.
 
 ## Fichiers
 

@@ -1,2 +1,3 @@
+- Téléphone : liaison par un simple code à copier puis coller, quel que soit le navigateur
 - Compte en ligne : mêmes réglages d'IA (service, modèle, clés, images) sur le PC et le téléphone
-- Le dernier changement fait sur un appareil passe tout seul sur l'autre
+- Téléphone : verrouillage par empreinte retiré, l'appli s'ouvre directement

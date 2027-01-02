@@ -1,16 +1,17 @@
 {
-  "version": "6.4",
-  "code": 18,
+  "version": "6.5",
+  "code": 19,
   "notes": [
+    "Téléphone : liaison par un simple code à copier puis coller, quel que soit le navigateur",
     "Compte en ligne : mêmes réglages d'IA (service, modèle, clés, images) sur le PC et le téléphone",
-    "Le dernier changement fait sur un appareil passe tout seul sur l'autre"
+    "Téléphone : verrouillage par empreinte retiré, l'appli s'ouvre directement"
   ],
   "programme": {
-    "fichier": "programme-6.4.json",
-    "sha256": "615c8debb549cd72ad4694cfde4600bb89a3a73780cb90e15610def876037744"
+    "fichier": "programme-6.5.json",
+    "sha256": "1f28dcf2e196b7a1c97ea38ef934c5215de4e019bb2ce4d0e595d3eefdc5b4c1"
   },
   "apk": {
-    "fichier": "ChatIA-6.4.apk",
-    "sha256": "9722a4ff1298b706ae624a946f287c3711cb67da3be9d432191ca6e7d7f26356"
+    "fichier": "ChatIA-6.5.apk",
+    "sha256": "49b6e4cf869cb3743dbf3cf6eff3f3b440c9b2a4466f03edb85d8798f9b8cea0"
   }
 }

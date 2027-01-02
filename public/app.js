@@ -470,7 +470,22 @@ function nouvelleAventure() {
 
 // Depuis le navigateur du téléphone : télécharger l'application, puis la relier à ce PC.
 const lienAppli = (jeton) => `intent://lier?u=${encodeURIComponent(location.origin)}&j=${encodeURIComponent(jeton)}#Intent;scheme=chatia;package=fr.chatia.app;end`;
-const relierAppli = essayer(async () => { location.href = lienAppli((await api('GET', '/jeton')).jeton); });
+// Un code à copier marche avec tous les navigateurs ; l'ouverture directe dépend de celui du téléphone.
+const relierAppli = essayer(async () => {
+  const [{ jeton }, { code }] = await Promise.all([api('GET', '/jeton'), api('GET', '/nuage-liaison')]);
+  const copie = h('p', { role: 'status', style: 'margin:10px 0 0' });
+  const texte = code || `${location.origin}/?jeton=${jeton}`;
+  const d = fenetre('Relier l’application', h('div', {},
+    h('h3', {}, '1. Copiez le code'),
+    h('div', { class: 'rang', style: 'margin:8px 0 0' }, btn('Copier le code', async () => {
+      if (await copier(texte)) copie.textContent = 'Code copié. Passez à l’étape 2.';
+      else copie.replaceChildren('Copie automatique impossible : appuyez longuement sur ce code pour le copier.', h('pre', { class: 'code-liaison' }, texte));
+    }, 'fort')), copie,
+    h('h3', { style: 'margin-top:22px' }, '2. Collez-le dans l’application'),
+    h('p', { style: 'margin:4px 0 0' }, 'Ouvrez l’application Chat IA du téléphone, puis Réglages, Compte en ligne. Collez le code et touchez « Se connecter ».'),
+    h('p', { class: 'petit', style: 'margin-top:12px;color:var(--alerte)' }, 'Ce code ouvre toutes vos discussions. Ne le donnez à personne.'),
+    h('p', { class: 'doux petit', style: 'margin-top:16px' }, 'Ou essayez l’ouverture directe. Certains navigateurs la bloquent : '), h('a', { class: 'btn', style: 'margin-top:8px', href: lienAppli(jeton) }, 'Ouvrir l’application')), [btn('Fermer', () => d.close())]);
+});
 const installerAppli = essayer(async () => {
   const { jeton, apk } = await api('GET', '/jeton');
   if (!apk) return avis('Le fichier ChatIA.apk est absent du dossier de Chat IA sur le PC.');
@@ -575,7 +590,7 @@ function bulle(m) {
 async function copier(t) {
   try { await navigator.clipboard.writeText(t); return true; } catch { /* adresse http sur le téléphone : autre méthode */ }
   const z = h('textarea', { value: t, style: 'position:fixed;opacity:0' });
-  document.body.append(z);
+  (document.querySelector('dialog[open]') || document.body).append(z);
   z.select();
   const ok = document.execCommand('copy');
   z.remove();
@@ -1484,11 +1499,7 @@ function vueReglages() {
       h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('aventures', false), onchange: (e) => prefs.ecrire('aventures', e.target.checked) }), 'Proposer les aventures sur l’accueil'),
       h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('couleurs', true), onchange: (e) => prefs.ecrire('couleurs', e.target.checked) }), 'Discussion aux couleurs du personnage'),
       h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('reprise', !!LOCAL), onchange: (e) => prefs.ecrire('reprise', e.target.checked) }), 'Ouvrir directement la dernière discussion'),
-      LOCAL && h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('notif', true), onchange: (e) => prefs.ecrire('notif', e.target.checked) }), 'Me prévenir quand une réponse arrive'),
-      LOCAL && h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: LOCAL.verrou(), onchange: (e) => {
-        if (LOCAL.verrouiller(e.target.checked)) avis(e.target.checked ? 'Chat IA demandera l’empreinte ou le code du téléphone.' : 'Verrouillage retiré.');
-        else { e.target.checked = false; avis('Ajoutez d’abord un code ou une empreinte dans les réglages Android.'); }
-      } }), 'Verrouiller avec l’empreinte ou le code du téléphone')),
+      LOCAL && h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: prefs.lire('notif', true), onchange: (e) => prefs.ecrire('notif', e.target.checked) }), 'Me prévenir quand une réponse arrive')),
 
     h('section', { class: 'bloc' }, h('h2', {}, 'Écriture et mémoire'), h('p', { class: 'doux' }, 'Les valeurs de départ conviennent dans la plupart des cas.'),
       champ('Consigne générale', lier(h('textarea', { rows: 4, value: c.sys }), (sys) => maj({ sys })), 'Donnée à tous les personnages.'),
@@ -1602,6 +1613,12 @@ async function dessinerNuage() {
   const saisie = h('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'github_pat_… ou chatia-…' });
   const note = h('p', { role: 'status', style: 'margin-top:12px' });
   const go = btn('Se connecter', async () => {
+    // Adresse du PC (sans compte en ligne) : liaison par le Wi-Fi.
+    if (E.telephone && /^http:\/\/[\d.]+:\d+\/\?jeton=/.test(saisie.value.trim())) {
+      const u = new URL(saisie.value.trim());
+      proposerLiaison(u.origin, u.searchParams.get('jeton'));
+      return;
+    }
     go.disabled = true;
     note.textContent = 'Connexion et première synchronisation…';
     try {
@@ -1623,7 +1640,7 @@ async function dessinerNuage() {
 }
 function montrerCode(code) {
   const d = fenetre('Ajouter un appareil', h('div', {},
-    E.local && h('p', { style: 'margin-bottom:12px' }, 'Le plus simple, à la maison : dans Réglages, Téléphone, scannez le QR code, puis touchez « Relier l’application ». Le téléphone reçoit alors le compte en ligne tout seul. Sinon, avec le code :'),
+    E.local && h('p', { style: 'margin-bottom:12px' }, 'Le plus simple, à la maison : dans Réglages, Téléphone, scannez le QR code, puis touchez « Relier l’application » et copiez le code dans l’appli. Sinon, envoyez-vous ce code :'),
     h('p', {}, 'Sur l’autre appareil, ouvrez Réglages, Compte en ligne, et collez ce code. Gardez-le aussi en lieu sûr : il permet de retrouver vos discussions si vous perdez vos appareils.'),
     h('pre', { class: 'code-liaison' }, code),
     h('p', { class: 'petit', style: 'color:var(--alerte)' }, 'Ce code ouvre toutes vos discussions. Ne le donnez à personne.')),

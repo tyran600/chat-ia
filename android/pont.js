@@ -247,8 +247,6 @@
     aOuvrir: () => P.aOuvrir(),
     vibrer: () => P.vibrer(),
     barres: (couleur, clair) => P.barres(couleur, clair),
-    verrou: () => P.verrou(),
-    verrouiller: (oui) => P.verrouiller(oui),
     enregistrerImage: (nom) => deposer(`image-${nom}`, { png: 'image/png', jpg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' }[nom.split('.')[1]], nom),
     enregistrer: (f) => deposer(f.fichier, f.type, f.contenu),
     ouvrirDossier: () => P.ouvrirDepots(),
