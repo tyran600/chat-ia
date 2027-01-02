@@ -294,7 +294,10 @@ function vueAccueil() {
       h('p', { class: 'pousse' }, gratuit ? 'Sans clé, vous avez environ une réponse toutes les 45 secondes. Une clé gratuite supprime presque toute l’attente.' : `Le service ${E.config.preset} attend votre clé.`),
       h('a', { class: 'btn fort', href: '#/reglages' }, 'Ajouter une clé')),
     !E.local && !E.telephone && /Android/.test(navigator.userAgent) && h('div', { class: 'bandeau' },
-      h('p', { class: 'pousse' }, 'L’application Android marche même quand le PC est éteint.'), btn('Installer', installerAppli, 'fort')),
+      h('p', { class: 'pousse' }, 'Ceci est la page du PC. Pour retrouver les mêmes discussions dans l’application Chat IA, reliez-la.'), btn('Relier l’application', relierAppli, 'fort'), btn('Installer', installerAppli)),
+    (E.local || E.telephone) && !E.config.nuage && !E.config.pc && E.chats.length > 0 && !prefs.lire('nuageVu') && h('div', { class: 'bandeau' },
+      h('p', { class: 'pousse' }, E.telephone ? 'Ce téléphone et le PC ont chacun leurs discussions. Reliez-les pour avoir les mêmes partout.' : 'Le PC et le téléphone ont chacun leurs discussions. Reliez-les pour avoir les mêmes partout.'),
+      btn('Relier', () => { location.hash = '#/reglages/nuage'; }, 'fort'), btn('Plus tard', () => { prefs.ecrire('nuageVu', true); vueAccueil(); }, 'nu')),
     !E.config.moi.nom && E.chats.length > 0 && h('div', { class: 'bandeau' },
       h('p', { class: 'pousse' }, 'Vos personnages ne savent pas qui vous êtes. Dites-leur en deux lignes.'), h('a', { class: 'btn', href: '#/reglages' }, 'Me présenter')),
     E.chats.length > 0 && h('nav', { class: 'reprises', 'aria-label': 'Reprendre' }, E.chats.slice(0, 12).map((ch) => {
@@ -466,15 +469,16 @@ function nouvelleAventure() {
 }
 
 // Depuis le navigateur du téléphone : télécharger l'application, puis la relier à ce PC.
+const lienAppli = (jeton) => `intent://lier?u=${encodeURIComponent(location.origin)}&j=${encodeURIComponent(jeton)}#Intent;scheme=chatia;package=fr.chatia.app;end`;
+const relierAppli = essayer(async () => { location.href = lienAppli((await api('GET', '/jeton')).jeton); });
 const installerAppli = essayer(async () => {
   const { jeton, apk } = await api('GET', '/jeton');
   if (!apk) return avis('Le fichier ChatIA.apk est absent du dossier de Chat IA sur le PC.');
-  const lien = `lier?u=${encodeURIComponent(location.origin)}&j=${encodeURIComponent(jeton)}`;
   const d = fenetre('Installer l’application', h('div', {},
     h('h3', {}, '1. Installer'), h('p', { style: 'margin:4px 0 12px' }, 'Téléchargez le fichier, ouvrez-le, et autorisez l’installation si Android le demande.'),
     h('a', { class: 'btn fort', href: '/ChatIA.apk', download: 'ChatIA.apk' }, 'Télécharger ChatIA.apk'),
     h('h3', { style: 'margin-top:24px' }, '2. Relier au PC'), h('p', { style: 'margin:4px 0 12px' }, 'Une fois l’application installée, revenez ici et touchez ce bouton.'),
-    h('a', { class: 'btn', href: `intent://${lien}#Intent;scheme=chatia;package=fr.chatia.app;end` }, 'Relier l’application')), [btn('Fermer', () => d.close())]);
+    h('a', { class: 'btn', href: lienAppli(jeton) }, 'Relier l’application')), [btn('Fermer', () => d.close())]);
   return undefined;
 });
 
@@ -1539,7 +1543,7 @@ function vueReglages() {
         if (MAJ.disponible) { vueReglages(); document.querySelector('.bandeau')?.scrollIntoView({ block: 'center' }); } else avis('Vous avez déjà la dernière version.');
       })) : h('p', { class: 'doux' }, 'Les mises à jour s’installent depuis le PC.'))),
     E.local && h('div', {}, btn('Arrêter Chat IA', async () => {
-      if (!(await confirmer('Arrêter Chat IA ?', 'Le téléphone ne pourra plus s’y connecter. Relancez ui.bat pour revenir.', 'Arrêter'))) return;
+      if (!(await confirmer('Arrêter Chat IA ?', 'Le téléphone ne pourra plus s’y connecter. Pour revenir, double-cliquez sur l’icône Chat IA.', 'Arrêter'))) return;
       await essayer(() => api('POST', '/quitter'))();
       afficher(h('main', { class: 'page' }, h('h1', {}, 'Chat IA est arrêté.'), h('p', {}, 'Vous pouvez fermer cette fenêtre.')));
     })));
@@ -1618,6 +1622,7 @@ async function dessinerNuage() {
 }
 function montrerCode(code) {
   const d = fenetre('Ajouter un appareil', h('div', {},
+    E.local && h('p', { style: 'margin-bottom:12px' }, 'Le plus simple, à la maison : dans Réglages, Téléphone, scannez le QR code, puis touchez « Relier l’application ». Le téléphone reçoit alors le compte en ligne tout seul. Sinon, avec le code :'),
     h('p', {}, 'Sur l’autre appareil, ouvrez Réglages, Compte en ligne, et collez ce code. Gardez-le aussi en lieu sûr : il permet de retrouver vos discussions si vous perdez vos appareils.'),
     h('pre', { class: 'code-liaison' }, code),
     h('p', { class: 'petit', style: 'color:var(--alerte)' }, 'Ce code ouvre toutes vos discussions. Ne le donnez à personne.')),
@@ -1708,7 +1713,7 @@ async function naviguer() {
       if (moi !== trajet) return;
       if (page === 'chat') await vueChat(id, sous, donnees);
       else if (page === 'perso') vueFiche(id);
-      else if (page === 'reglages') vueReglages();
+      else if (page === 'reglages') { vueReglages(); if (id) setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 500); }
       else if (page === 'discussions') vueDiscussions();
       else if (page === 'images') vueImages(donnees);
       else if (page === 'libre') vueLibre();

@@ -34,6 +34,7 @@ for (const f of noms) {
   fs.mkdirSync(path.dirname(cible), { recursive: true });
   fs.copyFileSync(path.join(racine, f), cible);
 }
+fs.copyFileSync(path.join(racine, 'outils', 'Chat-IA.exe'), path.join(sortie, 'chat-memoire', 'Chat-IA.exe')); // première installation : à double-cliquer
 execFileSync('zip', ['-qr', 'Chat-IA.zip', 'chat-memoire'], { cwd: sortie });
 fs.rmSync(path.join(sortie, 'chat-memoire'), { recursive: true });
 console.log(`Version ${VERSION} prête dans maj/.`);

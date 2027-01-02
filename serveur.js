@@ -306,6 +306,31 @@ function servir() {
     return p.unref();
   }
 
+  // Sous Windows : une icône sur le Bureau et dans le menu Démarrer, créée une seule fois.
+  function installerRaccourcis() {
+    const exe = path.join(store.RACINE, 'outils', 'Chat-IA.exe');
+    const fait = path.join(store.DATA, 'raccourcis.txt');
+    if (process.platform !== 'win32' || !fs.existsSync(exe)) return;
+    try { if (fs.readFileSync(fait, 'utf8') === exe) return; } catch { /* première fois, ou dossier déplacé */ }
+    spawn(exe, ['--raccourcis'], { stdio: 'ignore' }).on('error', () => {}).on('exit', (code) => { if (code === 0) fs.writeFileSync(fait, exe); });
+  }
+
+  // Lancée par son icône, l'application se ferme avec sa dernière fenêtre. Elle reste en
+  // arrière-plan seulement si la connexion du téléphone par le Wi-Fi est autorisée.
+  function fermerAvecLaFenetre() {
+    let vu = 0;
+    const attente = Number(process.env.CHATIA_ATTENTE) || 45_000;
+    setInterval(async () => {
+      if (ecrans.size) { vu = Date.now(); return; }
+      if (!vu || Date.now() - vu < attente || api.occupe() || store.chargerConfig().reseau) return;
+      vu = Infinity;
+      await nuage.reveiller();
+      await sauvegarde.finir().catch(() => {});
+      if (ecrans.size) vu = Date.now(); // rouverte entre-temps
+      else process.exit(0);
+    }, 2000);
+  }
+
   let avisDemarrage = '';
   const fenetre = !process.argv.includes('--sans-fenetre');
   const principal = http.createServer(traiter);
@@ -334,5 +359,7 @@ function servir() {
     console.log(`Chat IA est lancé : http://127.0.0.1:${port}\nFermez cette fenêtre pour l’arrêter.`);
     if (avisDemarrage) console.log(avisDemarrage);
     if (fenetre) ouvrirFenetre();
+    installerRaccourcis();
+    if (process.env.CHATIA_APPLI) fermerAvecLaFenetre();
   });
 }

@@ -4,7 +4,7 @@ Parlez avec des personnages qui se souviennent, sur votre PC et votre téléphon
 
 ## Démarrer
 
-- **L'application** : double-cliquez sur `ui.bat`. Une petite fenêtre de commande réduite reste ouverte : c'est le moteur. La fermer arrête l'application.
+- **L'application** : double-cliquez sur l'icône **Chat IA** du Bureau (ou `outils\Chat-IA.exe`). Fermer la fenêtre ferme l'application, sauf si la connexion du téléphone par le Wi-Fi est autorisée : elle reste alors en arrière-plan. En cas de souci, lisez `data\journal.txt`. `ui.bat` marche toujours et montre les messages du moteur.
 - **La ligne de commande** : double-cliquez sur `lancer.bat`. Elle partage les mêmes personnages et conversations.
 
 ### Mettre à jour

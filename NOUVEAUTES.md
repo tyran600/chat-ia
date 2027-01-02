@@ -1,4 +1,2 @@
-- Compte en ligne : les mêmes discussions sur le PC et le téléphone, même de loin et PC éteint
-- Tout est chiffré avant de partir dans un coffre privé de votre compte GitHub
-- À activer dans Réglages, Compte en ligne
-- Images : Flux 3.1 de Venice ajouté à la liste
+- PC : vraie application avec son icône sur le Bureau et dans le menu Démarrer, sans fenêtre noire
+- PC et téléphone : un bouton « Relier » sur l'accueil pour avoir les mêmes discussions partout

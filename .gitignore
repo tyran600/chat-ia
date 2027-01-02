@@ -5,6 +5,7 @@ exports/
 *.keystore
 *.motdepasse
 *.exe
+!outils/Chat-IA.exe
 # Fichiers produits
 /ChatIA.apk
 android/bati/

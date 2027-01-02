@@ -1,18 +1,16 @@
 {
-  "version": "6.2",
-  "code": 16,
+  "version": "6.3",
+  "code": 17,
   "notes": [
-    "Compte en ligne : les mêmes discussions sur le PC et le téléphone, même de loin et PC éteint",
-    "Tout est chiffré avant de partir dans un coffre privé de votre compte GitHub",
-    "À activer dans Réglages, Compte en ligne",
-    "Images : Flux 3.1 de Venice ajouté à la liste"
+    "PC : vraie application avec son icône sur le Bureau et dans le menu Démarrer, sans fenêtre noire",
+    "PC et téléphone : un bouton « Relier » sur l'accueil pour avoir les mêmes discussions partout"
   ],
   "programme": {
-    "fichier": "programme-6.2.json",
-    "sha256": "8020815d9836b4bd4ac002547733ba5eac96acadeb085d18f78d500ee9592429"
+    "fichier": "programme-6.3.json",
+    "sha256": "d79599d47e9efc764d25f506110968b92adb7b35ad3cce402a7dbd4bc9794864"
   },
   "apk": {
-    "fichier": "ChatIA-6.2.apk",
-    "sha256": "467e83bbaa2deb1b70d6a5095f52704bf8fea6c5682d6125a559c426e7966a47"
+    "fichier": "ChatIA-6.3.apk",
+    "sha256": "abef15c133bce773a1b4a391e0f46d86b99442823f9032e2c1bcc24fc71261ff"
   }
 }
