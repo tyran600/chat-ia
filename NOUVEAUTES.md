@@ -1,4 +1,2 @@
-- Refonte complète : nouvel accueil en grandes cartes illustrées, menu flottant avec bouton Créer
-- Le portrait du personnage remplit le fond de la discussion et change avec son humeur
-- Toucher une carte reprend directement la discussion, avec une transition fluide
-- Outils rangés sous le + de la saisie ; fenêtres qui montent du bas de l'écran
+- Réglages : un point vert ou rouge montre si chaque clé API fonctionne
+- Vérification automatique en ouvrant Réglages et après l'ajout d'une clé

@@ -1368,6 +1368,38 @@ function appliquerApparence() {
 const etatCopie = () => (E.sauvegarde.erreur ? `Dernière copie ratée : ${E.sauvegarde.erreur}`
   : E.sauvegarde.quand ? `Dernière copie : ${quand(E.sauvegarde.quand)}.` : 'La première copie se fera au prochain message.');
 
+// Point de couleur devant chaque clé : vert, elle marche ; rouge, non ; orange, elle est bonne mais bloquée pour l'instant.
+const ETATS_CLE = {
+  ok: ['vert', 'fonctionne'], refusee: ['rouge', 'clé refusée'], absente: ['rouge', 'aucune clé enregistrée'], credit: ['rouge', 'plus de crédit'],
+  limite: ['orange', 'limite atteinte, réessayez plus tard'], modele: ['orange', 'modèle ou adresse introuvable'], panne: ['orange', 'le service ne répond pas correctement'],
+};
+let CLES = { t: 0, liste: [], cours: null };
+async function verifierCles(force) {
+  if (CLES.cours && !force) return;
+  if (force || Date.now() - CLES.t > 600000) { // au plus une vérification toutes les dix minutes
+    const essai = api('POST', '/cles');
+    CLES.cours = essai;
+    dessinerCles();
+    const liste = await essai.catch(() => null);
+    if (CLES.cours !== essai) return; // une vérification plus récente a pris la suite
+    CLES = { t: liste ? Date.now() : 0, liste: liste || [], cours: null };
+  }
+  dessinerCles();
+}
+function dessinerCles() {
+  const zone = document.getElementById('cles');
+  if (!zone) return;
+  const ligne = (couleur, service, texte, detail) => h('li', { title: detail || null }, h('i', { class: `pastille ${couleur}` }), h('span', {}, h('strong', {}, nomService(service)), ` : ${texte}`));
+  const services = [...new Set([E.config.preset, ...E.config.clesDe])];
+  zone.replaceChildren(...services.map((s) => {
+    if (CLES.cours) return ligne('attente', s, 'vérification…');
+    const r = CLES.liste.find((x) => x.service === s);
+    if (!r) return ligne('attente', s, 'pas encore vérifié');
+    const [couleur, texte] = ETATS_CLE[r.etat] || ETATS_CLE.panne;
+    return ligne(couleur, s, texte, r.detail);
+  }));
+}
+
 function vueReglages() {
   const c = E.config;
   const maj = async (champs) => { E.config = await api('PATCH', '/config', champs); };
@@ -1390,13 +1422,15 @@ function vueReglages() {
     h('div', { class: 'tete' }, h('h1', {}, 'Réglages')),
 
     h('section', { class: 'bloc' }, h('h2', {}, 'Service d’IA'), h('p', { class: 'doux' }, 'Le moteur qui écrit les répliques. Chaque service garde sa propre clé.'),
-      champ('Service', h('select', { onchange: essayer(async (e) => { toutEnregistrer(); await maj({ preset: e.target.value }); vueReglages(); }) },
+      champ('Service', h('select', { onchange: essayer(async (e) => { toutEnregistrer(); await maj({ preset: e.target.value }); vueReglages(); verifierCles(true); }) },
         Object.keys(SERVICES).map((p) => h('option', { value: p, selected: p === c.preset }, SERVICES[p].nom + (c.clesDe.includes(p) ? ' (clé enregistrée)' : '')))), s.note),
       champ('Clé API', cle, E.telephone ? 'Elle reste dans l’application et n’est envoyée qu’à ce service.' : 'Elle reste dans config.json sur le PC et n’est envoyée qu’à ce service.'),
       h('div', { class: 'rang', style: 'margin-bottom:16px' },
-        btn('Enregistrer la clé', essayer(async () => { if (!cle.value.trim()) return avis('Collez d’abord une clé.'); await maj({ key: cle.value.trim() }); vueReglages(); return avis('Clé enregistrée.'); }), 'fort'),
+        btn('Enregistrer la clé', essayer(async () => { if (!cle.value.trim()) return avis('Collez d’abord une clé.'); await maj({ key: cle.value.trim() }); vueReglages(); verifierCles(true); return avis('Clé enregistrée.'); }), 'fort'),
         s.cle && h('a', { class: 'btn', href: s.cle, target: '_blank', rel: 'noopener noreferrer' }, 'Obtenir une clé'),
-        c.aCle && btn('Retirer la clé', essayer(async () => { await maj({ key: '' }); vueReglages(); }), 'nu')),
+        c.aCle && btn('Retirer la clé', essayer(async () => { await maj({ key: '' }); vueReglages(); verifierCles(true); }), 'nu')),
+      h('div', { class: 'etats-cles' }, h('ul', { id: 'cles', 'aria-live': 'polite', 'aria-label': 'État des clés' }),
+        btn('Revérifier', essayer(() => { toutEnregistrer(); return verifierCles(true); }), 'nu')),
       champ('Modèle', lier(h('input', { value: c.model, list: 'modeles', spellcheck: 'false' }), (model) => maj({ model })), 'Effacez le champ pour voir les modèles proposés.'), modeles,
       champ('Adresse', lier(h('input', { type: 'url', value: c.base, spellcheck: 'false' }), (base) => maj({ base }))),
       h('label', { class: 'case' }, h('input', { type: 'checkbox', checked: c.secours, onchange: essayer((e) => maj({ secours: e.target.checked })) }), 'Passer à un autre service quand celui-ci est limité'),
@@ -1517,6 +1551,7 @@ function vueReglages() {
   }) });
   page.append(importeur);
   afficherRacine('reglages', page);
+  verifierCles();
   if (c.aCle || c.preset === 'pollinations') chargerModeles().catch(() => {}); // suggestions facultatives
   if (E.local) dessinerTelephone(telephone);
   else telephone.remove();

@@ -359,6 +359,18 @@ pre { margin: 4px 0 16px; padding: 14px; border-radius: 18px; background: var(--
 .ecoute { min-height: 70px; font: 600 28px/1.2 var(--titre); }
 .entendu { min-height: 90px; font-size: 20px; color: var(--doux); }
 
+/* État des clés : une couleur et toujours un mot */
+.etats-cles { margin-bottom: 18px; padding: 10px 16px 4px; border-radius: 18px; background: var(--relief); }
+.etats-cles .btn { margin-left: -20px; color: var(--accent); }
+.etats-cles ul { margin: 0; padding: 0; list-style: none; }
+.etats-cles li { display: flex; align-items: baseline; gap: 10px; padding: 5px 0; font-size: 15px; }
+.etats-cles strong { font-weight: 600; }
+.pastille { flex: none; width: 11px; height: 11px; border-radius: 50%; background: var(--doux); }
+.pastille.vert { background: #2fbf71; box-shadow: 0 0 0 3px rgb(47 191 113 / .22); }
+.pastille.rouge { background: #ee4b4b; box-shadow: 0 0 0 3px rgb(238 75 75 / .22); }
+.pastille.orange { background: #f0a030; box-shadow: 0 0 0 3px rgb(240 160 48 / .22); }
+.pastille.attente { animation: pulser 1s ease-in-out infinite; }
+
 /* Options de style, session libre */
 .plus summary { display: flex; align-items: center; min-height: 48px; font-weight: 500; color: var(--accent); cursor: pointer; }
 .plus { margin-bottom: 14px; }
