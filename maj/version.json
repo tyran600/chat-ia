@@ -1,16 +1,16 @@
 {
-  "version": "6.3",
-  "code": 17,
+  "version": "6.4",
+  "code": 18,
   "notes": [
-    "PC : vraie application avec son icône sur le Bureau et dans le menu Démarrer, sans fenêtre noire",
-    "PC et téléphone : un bouton « Relier » sur l'accueil pour avoir les mêmes discussions partout"
+    "Compte en ligne : mêmes réglages d'IA (service, modèle, clés, images) sur le PC et le téléphone",
+    "Le dernier changement fait sur un appareil passe tout seul sur l'autre"
   ],
   "programme": {
-    "fichier": "programme-6.3.json",
-    "sha256": "d79599d47e9efc764d25f506110968b92adb7b35ad3cce402a7dbd4bc9794864"
+    "fichier": "programme-6.4.json",
+    "sha256": "615c8debb549cd72ad4694cfde4600bb89a3a73780cb90e15610def876037744"
   },
   "apk": {
-    "fichier": "ChatIA-6.3.apk",
-    "sha256": "abef15c133bce773a1b4a391e0f46d86b99442823f9032e2c1bcc24fc71261ff"
+    "fichier": "ChatIA-6.4.apk",
+    "sha256": "9722a4ff1298b706ae624a946f287c3711cb67da3be9d432191ca6e7d7f26356"
   }
 }

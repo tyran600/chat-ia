@@ -1,2 +1,2 @@
-- PC : vraie application avec son icône sur le Bureau et dans le menu Démarrer, sans fenêtre noire
-- PC et téléphone : un bouton « Relier » sur l'accueil pour avoir les mêmes discussions partout
+- Compte en ligne : mêmes réglages d'IA (service, modèle, clés, images) sur le PC et le téléphone
+- Le dernier changement fait sur un appareil passe tout seul sur l'autre

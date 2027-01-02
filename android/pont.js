@@ -154,7 +154,7 @@
 
   // Compte en ligne : mêmes discussions loin du Wi-Fi. Le PC relié le transmet tout seul.
   const { creerNuage, routesNuage } = require('./nuage');
-  const nuage = creerNuage({ diffuser, occupe: () => api.occupe() });
+  const nuage = creerNuage({ diffuser, occupe: () => api.occupe(), telephone: true });
   async function recevoirCompte(bilan) {
     try { const { code } = await versPC('GET', '/api/nuage-liaison'); if (code) nuage.reprendre(code)?.catch(() => {}); } catch { /* PC d'une version plus ancienne */ }
     return bilan;

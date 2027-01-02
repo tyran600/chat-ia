@@ -1595,6 +1595,7 @@ async function dessinerNuage() {
           await api('DELETE', '/nuage');
           dessinerNuage();
         }), 'nu')));
+    if (ici) zone.append(h('label', { class: 'case', style: 'margin-top:12px' }, h('input', { type: 'checkbox', checked: n.reglages, onchange: essayer((e) => api('PATCH', '/nuage', { reglages: e.target.checked })) }), 'Mêmes réglages d’IA et mêmes clés sur tous mes appareils'));
     return;
   }
   if (!ici) { zone.replaceChildren(titre, h('p', { class: 'doux' }, 'À activer depuis le PC ou l’application Android.')); return; }
@@ -1738,7 +1739,13 @@ addEventListener('hashchange', naviguer);
 let minuterieMaj;
 function suivreChangements() {
   const recevoir = (e) => {
-    if (e.type === 'nuage') { dessinerNuage(); return; }
+    if (e.type === 'nuage') {
+      if (!e.reglages) { dessinerNuage(); return; }
+      CLES.t = 0;
+      avis('Réglages d’IA reçus de votre autre appareil.');
+      rafraichir().then(() => { if (/^#\/reglages/.test(location.hash) && !document.activeElement?.matches('input, textarea, select') && !document.querySelector('dialog[open]')) vueReglages(); else dessinerNuage(); }).catch(() => {});
+      return;
+    }
     if (e.type === 'info') { if (V?.chat.id === e.chat && !V.occupe && e.texte) etat(e.texte); return; }
     clearTimeout(minuterieMaj);
     minuterieMaj = setTimeout(mettreAJour, 250);
