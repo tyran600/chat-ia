@@ -1,2 +1,4 @@
-- Réglages : un point vert ou rouge montre si chaque clé API fonctionne
-- Vérification automatique en ouvrant Réglages et après l'ajout d'une clé
+- Compte en ligne : les mêmes discussions sur le PC et le téléphone, même de loin et PC éteint
+- Tout est chiffré avant de partir dans un coffre privé de votre compte GitHub
+- À activer dans Réglages, Compte en ligne
+- Images : Flux 3.1 de Venice ajouté à la liste

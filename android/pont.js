@@ -119,7 +119,7 @@
     const m = /\/(personnages|conversations)\/([a-f0-9]{12})\.json$/.exec(f);
     if (!m) return;
     clearTimeout(attente.get(m[2]));
-    attente.set(m[2], setTimeout(() => { attente.delete(m[2]); diffuser({ type: m[1] === 'personnages' ? 'persos' : 'chats', id: m[2] }); sauvegarde.programmer(); }, 120));
+    attente.set(m[2], setTimeout(() => { attente.delete(m[2]); diffuser({ type: m[1] === 'personnages' ? 'persos' : 'chats', id: m[2] }); sauvegarde.programmer(); nuage.change(); }, 120));
   }
 
   /* ---------- Liaison avec le PC ---------- */
@@ -150,9 +150,18 @@
     ecrireImage: (n, o) => versPC('POST', `/api/image/${n}`, o),
   };
   let enSynchro = null; // une seule synchronisation à la fois
-  const synchroniser = () => { enSynchro ||= synchro.synchroniser(distant).finally(() => { enSynchro = null; }); return enSynchro; };
+  const synchroniser = () => { enSynchro ||= synchro.exclusif(() => synchro.synchroniser(distant)).then(recevoirCompte).finally(() => { enSynchro = null; }); return enSynchro; };
+
+  // Compte en ligne : mêmes discussions loin du Wi-Fi. Le PC relié le transmet tout seul.
+  const { creerNuage, routesNuage } = require('./nuage');
+  const nuage = creerNuage({ diffuser, occupe: () => api.occupe() });
+  async function recevoirCompte(bilan) {
+    try { const { code } = await versPC('GET', '/api/nuage-liaison'); if (code) nuage.reprendre(code)?.catch(() => {}); } catch { /* PC d'une version plus ancienne */ }
+    return bilan;
+  }
 
   const ROUTES = [
+    ...routesNuage(nuage),
     ['POST', '/api/lier', async ({ corps }) => {
       const pc = { url: new URL(corps.url).origin, jeton: String(corps.jeton) };
       await versPC('GET', '/api/synchro', undefined, pc); // vérifie avant d'enregistrer
@@ -191,6 +200,10 @@
   quand('pause', () => sauvegarde.finir());
 
   const api = require('./routes').creerAPI({ diffuser, sauvegarde, avis: () => '', telephone: true, routes: ROUTES });
+  nuage.surveiller(() => (document.hidden ? 60_000 : 5000));
+  nuage.reveiller();
+  quand('retour', nuage.reveiller);
+  quand('pause', nuage.reveiller);
   async function preparer(methode, chemin, corps) {
     const url = new URL(`/api${chemin}`, 'http://x');
     const route = api.trouver(methode, url.pathname);

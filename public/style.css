@@ -371,6 +371,8 @@ pre { margin: 4px 0 16px; padding: 14px; border-radius: 18px; background: var(--
 .pastille.orange { background: #f0a030; box-shadow: 0 0 0 3px rgb(240 160 48 / .22); }
 .pastille.attente { animation: pulser 1s ease-in-out infinite; }
 
+.code-liaison { max-height: 150px; overflow-y: auto; word-break: break-all; user-select: all; }
+
 /* Options de style, session libre */
 .plus summary { display: flex; align-items: center; min-height: 48px; font-weight: 500; color: var(--accent); cursor: pointer; }
 .plus { margin-bottom: 14px; }

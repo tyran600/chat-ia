@@ -1325,7 +1325,8 @@ const SERVICES = {
 };
 const SERVICES_IMAGE = {
   pollinations: { nom: 'Pollinations, gratuit, une image toutes les 45 s', image: { url: 'https://image.pollinations.ai/prompt/{prompt}?width={largeur}&height={hauteur}&seed={hasard}&model=flux&nologo=true', model: '' } },
-  venice: { nom: 'Venice, environ 1 centime par image', image: { url: 'https://api.venice.ai/api/v1/image/generate', model: 'venice-sd35' } },
+  veniceFlux: { nom: 'Venice, Flux 3.1 rapide, environ 2 centimes par image', image: { url: 'https://api.venice.ai/api/v1/image/generate', model: 'flux-3-1-image-fast' } },
+  venice: { nom: 'Venice SD35, environ 1 centime par image', image: { url: 'https://api.venice.ai/api/v1/image/generate', model: 'venice-sd35' } },
 };
 const THEMES = { fluide: 'Fluide', elegant: 'Élégant', velours: 'Velours', nuit: 'Nuit noire', foret: 'Forêt', jour: 'Jour' };
 const TAILLES = { 16: 'Petite', 18: 'Normale', 21: 'Grande', 25: 'Très grande' };
@@ -1465,6 +1466,7 @@ function vueReglages() {
       champ('Nom', lier(h('input', { value: c.moi.nom }), (nom) => { E.config.moi.nom = nom; return maj({ moi: { ...E.config.moi, nom } }); })),
       champ('Description', lier(h('textarea', { rows: 3, value: c.moi.desc }), (desc) => { E.config.moi.desc = desc; return maj({ moi: { ...E.config.moi, desc } }); }))),
 
+    sectionNuage(),
     telephone,
     E.telephone && sectionSynchro(c),
 
@@ -1502,7 +1504,7 @@ function vueReglages() {
         const i = h('input', { type: 'number', min: 256, max: 1280, step: 8, value: c.image[k] });
         return champ(`${n} (256 à 1280)`, lier(i, (v) => (v >= 256 && v <= 1280 ? maj({ image: { [k]: Number(v) } }) : avis(`${n} : entre 256 et 1280.`))));
       })),
-      champ('À éviter dans l’image', lier(h('textarea', { rows: 2, value: c.image.negatif }), (negatif) => maj({ image: { negatif } })), 'Pris en compte par Venice. Pollinations l’ignore.'),
+      champ('À éviter dans l’image', lier(h('textarea', { rows: 2, value: c.image.negatif }), (negatif) => maj({ image: { negatif } })), 'Pris en compte par Venice SD35. Flux et Pollinations l’ignorent.'),
       champ('Service', h('select', { onchange: essayer(async (e) => { if (!SERVICES_IMAGE[e.target.value]) return; await maj({ image: SERVICES_IMAGE[e.target.value].image }); vueReglages(); }) },
         Object.entries(SERVICES_IMAGE).map(([k, x]) => h('option', { value: k, selected: x.image.url === c.image.url && x.image.model === c.image.model }, x.nom)), h('option', { value: '', selected: !Object.values(SERVICES_IMAGE).some((x) => x.image.url === c.image.url && x.image.model === c.image.model) }, 'Autre adresse'))),
       champ('Adresse', lier(h('input', { value: c.image.url, spellcheck: 'false' }), (url) => maj({ image: { url } })), 'Une adresse contenant {prompt}, ou finissant par /image/generate (Venice) ou /images/generations.'),
@@ -1552,9 +1554,74 @@ function vueReglages() {
   page.append(importeur);
   afficherRacine('reglages', page);
   verifierCles();
+  dessinerNuage();
   if (c.aCle || c.preset === 'pollinations') chargerModeles().catch(() => {}); // suggestions facultatives
   if (E.local) dessinerTelephone(telephone);
   else telephone.remove();
+}
+
+// Compte en ligne : les mêmes discussions partout, même loin du PC.
+const LIENS_NUAGE = {
+  coffre: 'https://github.com/new?name=chat-ia-donnees&visibility=private&description=Discussions+chiffr%C3%A9es+de+Chat+IA',
+  cle: 'https://github.com/settings/personal-access-tokens/new?name=Chat+IA&description=Synchronisation+de+Chat+IA&expires_in=none&contents=write',
+};
+const sectionNuage = () => h('section', { class: 'bloc', id: 'nuage' }, h('h2', {}, 'Compte en ligne'));
+const lienExterne = (url, texte) => h('a', { class: 'btn', href: url, target: '_blank', rel: 'noopener noreferrer' }, texte);
+async function dessinerNuage() {
+  const zone = document.getElementById('nuage');
+  if (!zone) return;
+  const n = await api('GET', '/nuage').catch(() => null);
+  if (!n) return;
+  const titre = h('h2', {}, 'Compte en ligne');
+  const ici = E.local || E.telephone; // une page ouverte par le QR code ne fait que regarder
+  if (n.actif) {
+    const quand = n.derniere ? `à jour, vérifié à ${new Date(n.derniere).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : 'première synchronisation…';
+    zone.replaceChildren(titre, h('p', { class: 'doux' }, 'Vos personnages et discussions sont les mêmes sur tous vos appareils connectés, où que vous soyez.'),
+      h('div', { class: 'etats-cles' }, h('ul', { 'aria-live': 'polite' }, h('li', {}, h('i', { class: `pastille ${n.erreur ? 'rouge' : n.derniere ? 'vert' : 'attente'}` }), h('span', {}, h('strong', {}, n.depot), ` : ${n.erreur || quand}`)))),
+      h('div', { class: 'rang' },
+        btn('Synchroniser', async (e) => {
+          const b = e.currentTarget;
+          b.disabled = true;
+          await essayer(async () => { avis(bilan(await api('POST', '/nuage/synchroniser'))); })();
+          dessinerNuage();
+        }, ici ? 'fort' : ''),
+        ici && btn('Ajouter un appareil', essayer(async () => montrerCode((await api('GET', '/nuage/code')).code))),
+        ici && btn('Déconnecter', essayer(async () => {
+          if (!(await confirmer('Déconnecter cet appareil ?', 'Vos discussions restent sur cet appareil et dans le coffre, mais ne seront plus synchronisées ici.', 'Déconnecter'))) return;
+          await api('DELETE', '/nuage');
+          dessinerNuage();
+        }), 'nu')));
+    return;
+  }
+  if (!ici) { zone.replaceChildren(titre, h('p', { class: 'doux' }, 'À activer depuis le PC ou l’application Android.')); return; }
+  const saisie = h('input', { type: 'password', autocomplete: 'off', spellcheck: 'false', placeholder: 'github_pat_… ou chatia-…' });
+  const note = h('p', { role: 'status', style: 'margin-top:12px' });
+  const go = btn('Se connecter', async () => {
+    go.disabled = true;
+    note.textContent = 'Connexion et première synchronisation…';
+    try {
+      const r = await api('POST', '/nuage', { saisie: saisie.value });
+      await rafraichir();
+      avis(`Connecté. ${bilan(r)}`);
+      dessinerNuage();
+    } catch (e) { note.textContent = e.message; go.disabled = false; }
+  }, 'fort');
+  zone.replaceChildren(titre, h('p', { class: 'doux' }, 'Les mêmes discussions sur le PC et le téléphone, même de loin et PC éteint. Elles sont rangées dans un coffre privé de votre compte GitHub, gratuit, et chiffrées : personne d’autre ne peut les lire.'),
+    h('details', { class: 'plus', open: !E.telephone }, h('summary', {}, 'Premier appareil : créer le coffre'),
+      h('p', {}, '1. Créez le coffre : sur la page qui s’ouvre, laissez « Private » et touchez « Create repository ».'),
+      h('div', { class: 'rang', style: 'margin:8px 0 18px' }, lienExterne(LIENS_NUAGE.coffre, 'Créer le coffre')),
+      h('p', {}, '2. Créez la clé : dans « Repository access », choisissez « Only select repositories » puis chat-ia-donnees. Touchez « Generate token » et copiez la clé affichée.'),
+      h('div', { class: 'rang', style: 'margin:8px 0 18px' }, lienExterne(LIENS_NUAGE.cle, 'Créer la clé')),
+      h('p', {}, '3. Collez la clé ci-dessous.')),
+    h('p', { class: 'doux petit', style: 'margin-bottom:12px' }, 'Déjà connecté ailleurs ? Sur l’autre appareil : Réglages, Compte en ligne, « Ajouter un appareil », puis collez ici son code.'),
+    champ('Clé GitHub ou code de liaison', saisie), go, note);
+}
+function montrerCode(code) {
+  const d = fenetre('Ajouter un appareil', h('div', {},
+    h('p', {}, 'Sur l’autre appareil, ouvrez Réglages, Compte en ligne, et collez ce code. Gardez-le aussi en lieu sûr : il permet de retrouver vos discussions si vous perdez vos appareils.'),
+    h('pre', { class: 'code-liaison' }, code),
+    h('p', { class: 'petit', style: 'color:var(--alerte)' }, 'Ce code ouvre toutes vos discussions. Ne le donnez à personne.')),
+  [btn('Fermer', () => d.close()), btn('Copier le code', async () => { avis((await copier(code)) ? 'Code copié.' : 'Copie impossible : sélectionnez le code à la main.'); }, 'fort')]);
 }
 
 // Dans l'application Android : liaison et synchronisation avec le PC.
@@ -1584,7 +1651,7 @@ function proposerLiaison(url, jeton) {
   const d = fenetre('Relier à ce PC ?', h('div', {}, h('p', {}, `Vos personnages et conversations seront échangés avec ${url}. Acceptez seulement si vous venez de scanner le code de votre PC.`),
     h('label', { class: 'case', style: 'margin-top:12px' }, cles, 'Copier aussi les clés et réglages d’IA du PC'), note), [btn('Annuler', () => d.close()), go]);
 }
-const bilan = (r) => (r.recus + r.envoyes + r.supprimes + r.fusionnes ? `${r.recus} reçus, ${r.envoyes} envoyés.` : 'Tout était déjà à jour.');
+const bilan = (r) => (r && r.recus + r.envoyes + r.supprimes + r.fusionnes ? `${r.recus} reçus, ${r.envoyes} envoyés.` : 'Tout était déjà à jour.');
 let derniereSynchro = 0;
 async function synchroniser(visible) {
   if (!LOCAL || !E?.config.pc || (!visible && Date.now() - derniereSynchro < 15000)) return;
@@ -1666,6 +1733,7 @@ addEventListener('hashchange', naviguer);
 let minuterieMaj;
 function suivreChangements() {
   const recevoir = (e) => {
+    if (e.type === 'nuage') { dessinerNuage(); return; }
     if (e.type === 'info') { if (V?.chat.id === e.chat && !V.occupe && e.texte) etat(e.texte); return; }
     clearTimeout(minuterieMaj);
     minuterieMaj = setTimeout(mettreAJour, 250);
@@ -1690,7 +1758,9 @@ async function mettreAJour() {
         dessinerCoulisses();
         document.querySelector('.coulisses').scrollTop = y;
       }
-    } else if (/^(#\/)?$/.test(location.hash) && !saisit && !document.querySelector('dialog[open]')) vueAccueil();
+    } else if (document.querySelector('dialog[open]') || saisit) return;
+    else if (/^(#\/)?$/.test(location.hash)) vueAccueil();
+    else if (location.hash === '#/discussions') vueDiscussions();
   } catch { /* le serveur est arrêté : la prochaine action le dira */ }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && E) mettreAJour(); });

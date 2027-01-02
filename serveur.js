@@ -51,6 +51,7 @@ function servir() {
   const { creerAPI } = require('./lib/routes');
   const { typeImage } = require('./lib/api');
   const { qrSVG } = require('./lib/qr');
+  const { creerNuage, routesNuage } = require('./lib/nuage');
 
   const PUBLIC = path.join(store.RACINE, 'public');
   const TYPES = {
@@ -119,7 +120,7 @@ function servir() {
         const id = /^([a-f0-9]{12})\.json$/.exec(f || '')?.[1];
         if (!id) return;
         clearTimeout(attente.get(id));
-        attente.set(id, setTimeout(() => { attente.delete(id); diffuser({ type, id }); sauvegarde.programmer(); }, 150));
+        attente.set(id, setTimeout(() => { attente.delete(id); diffuser({ type, id }); sauvegarde.programmer(); nuage.change(); }, 150));
       }).on('error', () => {});
     }
   }
@@ -141,7 +142,9 @@ function servir() {
 
   // Routes propres au PC : accès du téléphone, synchronisation, arrêt.
   const sauvegarde = creerSauvegarde(lieuPC());
+  const nuage = creerNuage({ diffuser, occupe: () => api.occupe() });
   const ROUTES_PC = [
+    ...routesNuage(nuage),
     // Réservé à ce PC : accès du téléphone et arrêt.
     ['GET', '/api/telephone', () => etatTelephone(), { local: true }],
     ['POST', '/api/telephone', async ({ corps }) => {
@@ -184,6 +187,9 @@ function servir() {
       return { preset, base, model, key, profils, image, moi, sys, secours, longueur };
     }],
   ];
+
+  // Un téléphone relié par le Wi-Fi reçoit aussi le compte en ligne : rien à recopier.
+  ROUTES_PC.push(['GET', '/api/nuage-liaison', () => (nuage.etat().actif ? nuage.code() : { code: '' })]);
 
   async function etatTelephone() {
     await ajusterReseau();
@@ -242,6 +248,7 @@ function servir() {
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' });
         res.write(': ok\n\n');
         ecrans.add(res);
+        nuage.reveiller(); // une fenêtre s'ouvre : on regarde tout de suite les nouveautés
         return req.on('close', () => ecrans.delete(res));
       }
       if (url.pathname.startsWith('/api/')) {
@@ -321,6 +328,8 @@ function servir() {
   principal.listen(port, '127.0.0.1', async () => {
     avisDemarrage = store.preparer();
     surveiller();
+    nuage.surveiller(() => (ecrans.size ? 5000 : 60_000));
+    nuage.reveiller();
     await ajusterReseau();
     console.log(`Chat IA est lancé : http://127.0.0.1:${port}\nFermez cette fenêtre pour l’arrêter.`);
     if (avisDemarrage) console.log(avisDemarrage);

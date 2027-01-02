@@ -1,16 +1,18 @@
 {
-  "version": "6.1",
-  "code": 15,
+  "version": "6.2",
+  "code": 16,
   "notes": [
-    "Réglages : un point vert ou rouge montre si chaque clé API fonctionne",
-    "Vérification automatique en ouvrant Réglages et après l'ajout d'une clé"
+    "Compte en ligne : les mêmes discussions sur le PC et le téléphone, même de loin et PC éteint",
+    "Tout est chiffré avant de partir dans un coffre privé de votre compte GitHub",
+    "À activer dans Réglages, Compte en ligne",
+    "Images : Flux 3.1 de Venice ajouté à la liste"
   ],
   "programme": {
-    "fichier": "programme-6.1.json",
-    "sha256": "ee740e7b8b1e0680a255b1d6e64e0864471326c767b210ef8eed373ab02d6530"
+    "fichier": "programme-6.2.json",
+    "sha256": "8020815d9836b4bd4ac002547733ba5eac96acadeb085d18f78d500ee9592429"
   },
   "apk": {
-    "fichier": "ChatIA-6.1.apk",
-    "sha256": "ca30bb609fa13afc95c461cda8bf1f334efb49b12e5e4163ca56668863ef496f"
+    "fichier": "ChatIA-6.2.apk",
+    "sha256": "467e83bbaa2deb1b70d6a5095f52704bf8fea6c5682d6125a559c426e7966a47"
   }
 }
